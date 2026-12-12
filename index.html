@@ -1,203 +1,548 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Con-onmix – Economic Advisor Game (prototype)</title>
-<meta name="claude:search" content="A turn-based economic strategy game. You play one of three economic advisors to a president, setting interest rates, taxes, spending and other policy over five years while farmers, banks, industrialists, shops and workers react. A stickman scene shows the economy; your score is real GDP growth. Similar to a simple macroeconomics simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2a3a">
+<title>Con-onmix – Economic Advisor</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#0f1419;color:#e6e6e6}
-header{padding:12px 20px;background:#1a2230;display:flex;justify-content:space-between;align-items:center}
-h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px;color:#8ab4f8}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:12px}
-.card{background:#1a2230;border-radius:8px;padding:12px}
-label{display:block;font-size:12px;margin-top:8px}label span{float:right;color:#8ab4f8}
-input[type=range]{width:100%}
-button{background:#3b82f6;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:14px;cursor:pointer;margin-top:10px}
-button:disabled{background:#444}button.alt{background:#374151}
-table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px 6px;text-align:right;border-bottom:1px solid #2a3547}th:first-child,td:first-child{text-align:left}
-#log{font-size:12px;max-height:160px;overflow:auto}#log div{margin:3px 0}
-.ev{color:#fbbf24}.bad{color:#f87171}.good{color:#34d399}
-canvas{width:100%;height:220px;background:#111826;border-radius:6px}
-.small{font-size:11px;color:#9aa4b2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#12202c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f3efe3;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;flex-wrap:wrap;padding:8px calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));pointer-events:none;z-index:5}
+.pill{background:rgba(15,25,35,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill small{opacity:.65;font-weight:500;margin-right:4px}
+.bad{color:#ff8a7a}.ok{color:#9be28d}.mid{color:#ffd37a}
+#goal{position:fixed;top:var(--gy,48px);left:8px;right:8px;text-align:center;font-size:13px;pointer-events:none;z-index:4;text-shadow:0 1px 3px #000}
+#goal span{background:rgba(15,25,35,.7);padding:4px 12px;border-radius:20px;display:inline-block}
+#hint{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(255,214,102,.95);color:#2a2008;padding:9px 18px;border-radius:30px;font-weight:700;font-size:15px;display:none;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}
+#joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);display:none;z-index:5}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.4)}
+#act{position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(255,200,60,.85);font-size:15px;font-weight:800;color:#2a2008;display:none;z-index:5}
+body.touch #joy,body.touch #act{display:block}
+#modal{position:fixed;inset:0;background:rgba(5,10,16,.62);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#box{width:min(560px,100%);max-height:94vh;overflow:auto;background:linear-gradient(#27394b,#1b2835);border:2px solid #e9c46a;border-radius:18px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.6);touch-action:pan-y}
+#box h2{margin:0 0 4px;font-size:21px;color:#ffd37a}
+#box .who{font-size:34px;float:left;margin-right:12px;line-height:1}
+#box p{margin:6px 0 12px;line-height:1.4;font-size:15px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 14px;border-radius:12px;border:2px solid #4b6a85;background:#304a60;color:#fff;font-size:16px;font-weight:700;cursor:pointer;min-height:54px}
+.opt:hover,.opt:active{background:#3f6485;border-color:#ffd37a}
+.opt.sel{border-color:#9be28d}
+.opt small{display:block;font-weight:500;font-size:13px;opacity:.82;margin-top:2px}
+.opt.go{background:#2f7d4a;border-color:#7fe3a0}
+.opt.alt{background:#3a3f48;border-color:#667}
+table.t{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px}
+table.t td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.12)}
+table.t td:last-child{text-align:right;font-weight:700}
+#season{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,10,16,.7);z-index:15;font-size:34px;font-weight:800;color:#ffd37a;text-align:center}
+#season small{font-size:17px;color:#fff;font-weight:500;margin-top:8px}
+#toast{position:fixed;top:calc(var(--gy,48px) + 38px);left:50%;transform:translateX(-50%);background:#2f7d4a;padding:8px 18px;border-radius:20px;font-weight:700;display:none;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 </style></head><body>
-<header><h1>🏛️ Con-onmix <span class="small">prototype v0.1</span></h1><div id="status"></div></header>
-<canvas id="scene" width="1000" height="260" style="width:calc(100% - 24px);margin:12px;border-radius:8px;display:block"></canvas>
-<main>
-<section class="card"><h2>1. Behaviour settings (the world)</h2>
-<div id="behav"></div><button class="alt" id="reset">Apply &amp; restart game</button></section>
-<section class="card"><h2>2. Your policy proposal (you = Advisor A)</h2>
-<div id="pol"></div>
-<div class="small" style="margin-top:8px">Advisor B (hawk) and C (dove) also advise. The President enacts a weighted blend of the three.</div>
-<button id="go">Submit proposal → simulate next year</button></section>
-<section class="card"><h2>3. Economy</h2><canvas id="cv" width="600" height="220"></canvas>
-<table id="tbl"></table></section>
-<section class="card"><h2>4. Presidential briefing</h2><div id="log"></div>
-<div id="final"></div></section>
-</main>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="goal"></div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="act">TALK</button>
+<div id="season"></div>
+<div id="modal"><div id="box"></div></div>
 <script>
-// ---------- settings ----------
-const BEHAV=[
- ['mpc','Households: propensity to consume',0.4,0.95,0.75,0.01],
- ['invAnimal','Industrialists: animal spirits',0.5,1.5,1.0,0.05],
- ['rateSens','Industrialists: sensitivity to interest rate',0,3,1.2,0.1],
- ['bankRisk','Banks: risk appetite (lending)',0.3,1.3,0.8,0.05],
- ['farmVol','Farmers: harvest volatility',0,0.25,0.08,0.01],
- ['wageStick','Workers: wage stickiness',0,0.95,0.6,0.05],
- ['infExp','Shop owners: inflation expectation drift',0,1,0.4,0.05],
- ['trust','President trust in YOU (vs. B & C)',0.2,1,0.34,0.02],
- ['seed','Random seed',1,99,7,1]
+"use strict";
+const $=i=>document.getElementById(i);
+const cv=$('c'),g=cv.getContext('2d');
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const WW=1800,WH=1100;
+let W,H,DPR,SC;
+if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;SC=Math.min(W/780,H/540)}
+addEventListener('resize',resize);resize();
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+/* ================= audio ================= */
+let AC;function beep(f,d,t,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),a=AC.createGain();o.type=t||'sine';o.frequency.value=f;a.gain.value=v||.05;o.connect(a);a.connect(AC.destination);o.start();a.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ================= world definition ================= */
+const BUILDINGS=[
+ {id:'palace',name:'Presidential Palace',x:740,y:50,w:320,h:210,c1:'#f2ead3',c2:'#d9cba5'},
+ {id:'bank',name:'Central Bank',x:180,y:230,w:240,h:170,c1:'#dfe8ee',c2:'#a9bccb'},
+ {id:'treasury',name:'Treasury',x:1380,y:230,w:240,h:170,c1:'#efe3c4',c2:'#cdb77e'},
+ {id:'farm',name:'Farm',x:150,y:690,w:220,h:170,c1:'#c0392b',c2:'#8e2a20'},
+ {id:'factory',name:'Factory',x:780,y:700,w:240,h:190,c1:'#8d99a6',c2:'#5d6a78'},
+ {id:'hall',name:'Workers\' Hall',x:1380,y:710,w:240,h:160,c1:'#b98a5e',c2:'#8a6240'},
+ {id:'market',name:'Market',x:560,y:500,w:120,h:50,c1:'#b44',c2:'#933'},
 ];
-const POL=[
- ['rate','Policy interest rate (%/yr)',0,15,5,0.25],
- ['tax','Income tax rate (%)',5,50,25,1],
- ['spend','Government spending (% of GDP)',5,40,20,1],
- ['reserve','Bank reserve requirement (%)',2,30,10,1],
- ['subsidy','Farm subsidy (% of govt budget)',0,10,2,0.5],
- ['minwage','Minimum wage (index, 100=market)',70,130,95,1]
-];
-const B={},P={};
-function build(el,def,store,setter){el.innerHTML='';def.forEach(([k,n,lo,hi,v,st])=>{
- store[k]=v;const l=document.createElement('label');
- l.innerHTML=`${n}<span id="v_${k}">${v}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${v}">`;
- l.querySelector('input').oninput=e=>{store[k]=+e.target.value;l.querySelector('span').textContent=store[k]};el.appendChild(l)})}
-build(behav,BEHAV,B);build(pol,POL,P);
-// ---------- sim ----------
-let S,rng;
+BUILDINGS.forEach(b=>{b.door={x:b.x+b.w/2,y:b.y+b.h+26}});
+const OBS=BUILDINGS.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h})).concat([{x:865,y:495,w:70,h:60}]);
+const BY=Object.fromEntries(BUILDINGS.map(b=>[b.id,b]));
+function blocked(x,y){
+ for(const r of OBS)if(x>r.x-12&&x<r.x+r.w+12&&y>r.y-4&&y<r.y+r.h+10)return true;
+ return x<30||x>WW-30||y<70||y>WH-24}
+
+/* ================= policy spots ================= */
+const POL0={rate:5,tax:25,spend:20,reserve:10,subsidy:2,minwage:95};
+let P={...POL0};
+const SPOTS={
+ bank:{who:'🧑‍💼',npc:'Governor Vale',qs:[
+  {k:'rate',q:'What interest rate should the bank set?',o:[
+   ['Cheap money — 2%',2,'Borrowing is easy. Factories invest more, but prices can overheat.'],
+   ['Balanced — 5%',5,'A steady middle road.'],
+   ['Tight money — 9%',9,'Fights inflation, but makes borrowing painful and slows growth.']]},
+  {k:'reserve',q:'How much must banks keep in reserve?',o:[
+   ['Loose — 5%',5,'Banks lend freely. More credit now, more risk in a crisis.'],
+   ['Normal — 10%',10,'Standard safety cushion.'],
+   ['Strict — 18%',18,'Safer banks, but a credit squeeze for businesses.']]}]},
+ treasury:{who:'🧓',npc:'Treasurer Moss',qs:[
+  {k:'tax',q:'What income tax rate should we set?',o:[
+   ['Low tax — 15%',15,'Families keep more and spend more, but the budget bleeds.'],
+   ['Moderate — 25%',25,'Keeps the lights on.'],
+   ['High tax — 38%',38,'Fills the treasury, but households spend less.']]},
+  {k:'spend',q:'How much should the government spend?',o:[
+   ['Austerity — 12% of GDP',12,'Cuts debt, but demand and jobs may suffer.'],
+   ['Balanced — 20% of GDP',20,'Normal public services.'],
+   ['Stimulus — 30% of GDP',30,'Roads and hiring boost output. Debt and inflation climb.']]}]},
+ farm:{who:'👨‍🌾',npc:'Farmer Joe',qs:[
+  {k:'subsidy',q:'How much should we subsidise farmers?',o:[
+   ['None — 0%',0,'Saves money, but harvests may be thin.'],
+   ['Modest — 3%',3,'Helps seed and fertiliser.'],
+   ['Generous — 7%',7,'Big harvests, big bill.']]}]},
+ hall:{who:'👷',npc:'Union Rep Dana',qs:[
+  {k:'minwage',q:'Where should the minimum wage be?',o:[
+   ['Low — 80',80,'Cheap labour, more jobs, but weaker spending power.'],
+   ['Fair — 95',95,'Close to the market rate.'],
+   ['High — 115',115,'Workers earn more and spend more, but firms hire fewer and prices rise.']]}]},
+};
+const NEED=['bank','treasury','farm','hall'];
+let visited={};
+
+/* ================= simulation ================= */
+const B={mpc:.75,invAnimal:1,rateSens:1.2,bankRisk:.8,farmVol:.08,wageStick:.6,infExp:.4};
+let S,rng,trust;
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function gauss(){return Math.sqrt(-2*Math.log(rng()+1e-9))*Math.cos(2*Math.PI*rng())}
-function newGame(){
- rng=mulberry(B.seed);
- S={year:0,Y:100,Yp:100,Pl:1,infl:0.02,debt:30,bank:1,unemp:5,wage:1,hist:[{q:0,real:100}],log:[],done:false};
- $('log').innerHTML='';$('final').innerHTML='';$('go').disabled=false;
- say('Year 1 begins. GDP index = 100. You have 5 years.');render();
-}
-function say(t,c){const d=document.createElement('div');d.className=c||'';d.textContent=t;$('log').prepend(d)}
-function $(i){return document.getElementById(i)}
-// other advisors propose
 function advisors(){
  const hawk={rate:Math.min(15,P.rate+3),tax:P.tax,spend:Math.max(5,P.spend-5),reserve:15,subsidy:1,minwage:90};
  const dove={rate:Math.max(0,P.rate-3),tax:Math.max(5,P.tax-4),spend:P.spend+5,reserve:6,subsidy:4,minwage:105};
- // hawk/dove react to current state, not just to player
- if(S.infl>0.05){hawk.rate=Math.max(hawk.rate,S.infl*100+2)}
+ if(S.infl>.05)hawk.rate=Math.max(hawk.rate,S.infl*100+2);
  if(S.unemp>8){dove.spend=Math.max(dove.spend,28);dove.rate=Math.min(dove.rate,2)}
- return {hawk,dove};
-}
-function enact(){
- const {hawk,dove}=advisors(),w=B.trust,o=(1-w)/2,e={};
- for(const k in P)e[k]=w*P[k]+o*hawk[k]+o*dove[k];
- return {e,hawk,dove};
-}
+ return{hawk,dove}}
+function enact(){const{hawk,dove}=advisors(),w=trust,o=(1-w)/2,e={};for(const k in P)e[k]=w*P[k]+o*hawk[k]+o*dove[k];return e}
 function simYear(){
- const {e,hawk,dove}=enact();
- say(`Year ${S.year+1} policy → rate ${e.rate.toFixed(1)}%, tax ${e.tax.toFixed(0)}%, spend ${e.spend.toFixed(0)}%, reserve ${e.reserve.toFixed(0)}%, subsidy ${e.subsidy.toFixed(1)}%, min wage ${e.minwage.toFixed(0)}`);
- // random shock for year
- let shock=0,evt=null;const r=rng();
- if(r<0.12){evt=['Drought hits farmers',-0.04]}
- else if(r<0.22){evt=['Global commodity boom',+0.03]}
- else if(r<0.30){evt=['Financial panic abroad',-0.05]}
- if(evt){shock=evt[1];say('EVENT: '+evt[0],'ev')}
+ const e=enact();let evt=null;const r=rng();
+ if(r<.12)evt='Drought hits the farms';else if(r<.22)evt='Global commodity boom';else if(r<.30)evt='Financial panic abroad';
+ const start=S.hist[S.hist.length-1].real;
  for(let q=0;q<4;q++){
-  const rr=e.rate/100-S.infl;                       // real policy rate
-  const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-  // farmers: harvest quality (noise, drought, subsidy)
-  const harvest=1+gauss()*B.farmVol*0.5+(evt&&evt[0].includes('Drought')?-0.08:0)+e.subsidy*0.01;
-  // banks: credit supply (risk appetite, reserve requirement, health)
+  const rr_=e.rate/100-S.infl;
+  const harvest=1+gauss()*B.farmVol*.5+(evt&&evt.includes('Drought')?-.08:0)+e.subsidy*.01;
   const credit=B.bankRisk*(1-e.reserve/100)*S.bank;
-  const cf=clamp(0.5+0.5*credit/0.72,0.2,1.5);
-  // households + workers (consumption, with import leakage 20%)
-  const wageF=1+0.003*(e.minwage-100);
-  const Cc=B.mpc*(1-e.tax/100)*clamp(1-1.0*(rr-0.02),0.7,1.2)*0.8*wageF;
-  // industrialists: accelerator investment
-  const Ic=0.15*B.invAnimal*clamp(1-B.rateSens*(rr-0.02)*3,0.2,1.6)*cf*0.8;
-  // government + autonomous demand (exports, farm sales)
-  const debtDrag=S.debt/S.Y>1.5?0.97:1;
-  const G=e.spend/100*S.Yp, X=(0.23+0.02*(harvest-1)*10+(evt?(evt[0].includes('boom')?0.03:evt[0].includes('Financial')?-0.04:0):0))*S.Yp*debtDrag*(1-Math.max(0,S.infl-0.03)*7);
+  const cf=clamp(.5+.5*credit/.72,.2,1.5);
+  const wageF=1+.003*(e.minwage-100);
+  const Cc=B.mpc*(1-e.tax/100)*clamp(1-1*(rr_-.02),.7,1.2)*.8*wageF;
+  const Ic=.15*B.invAnimal*clamp(1-B.rateSens*(rr_-.02)*3,.2,1.6)*cf*.8;
+  const debtDrag=S.debt/S.Y>1.5?.97:1;
+  const G=e.spend/100*S.Yp;
+  const X=(.23+.02*(harvest-1)*10+(evt?(evt.includes('boom')?.03:evt.includes('Financial')?-.04:0):0))*S.Yp*debtDrag*(1-Math.max(0,S.infl-.03)*7);
   const D=(Cc+Ic)*S.Y+G+X;
-  S.Y=clamp(S.Y+0.5*(D-S.Y),0.3*S.Yp,1.1*S.Yp);
-  S.Yp*=1+0.005+0.06*(Ic-0.10);
-  const gap=clamp((S.Y-S.Yp)/S.Yp,-0.3,0.3);
-  // inflation: expectations + demand pull + cost push (min wage) + food prices
-  const costpush=(e.minwage-100)/100*0.02*(1-B.wageStick*0.5);
-  S.infl=clamp(0.5*S.infl+0.5*(0.02+0.03*(B.infExp-0.4))+0.25*gap+costpush+(1-harvest)*0.03,-0.03,0.4);
-  S.unemp=clamp(5-gap*40+Math.max(0,e.minwage-100)*0.1,2,25);
-  S.Pl*=1+S.infl/4;
-  // public debt
-  const deficit=G+S.debt*(0.02+e.rate/100)/4*4-S.Y*e.tax/100*0.9;
-  S.debt=Math.max(0,S.debt+deficit*0.25);
-  // bank health: stress in slumps, risk-taking and panics; slow recovery
-  const stress=Math.max(0,-gap)*0.6*B.bankRisk+(evt&&evt[0].includes('Financial')?0.08:0)+(S.debt/S.Y>1.5?0.01:0);
-  S.bank=clamp(S.bank-stress*(0.5+rng())+0.02,0.2,1);
-  S.hist.push({q:S.hist.length,real:S.Y,nom:S.Y*S.Pl});
-  S.vis={harvest,inv:Ic,evt:evt?evt[0]:null};
+  S.Y=clamp(S.Y+.5*(D-S.Y),.3*S.Yp,1.1*S.Yp);
+  S.Yp*=1+.005+.06*(Ic-.10);
+  const gap=clamp((S.Y-S.Yp)/S.Yp,-.3,.3);
+  const costpush=(e.minwage-100)/100*.02*(1-B.wageStick*.5);
+  S.infl=clamp(.5*S.infl+.5*(.02+.03*(B.infExp-.4))+.25*gap+costpush+(1-harvest)*.03,-.03,.4);
+  S.unemp=clamp(5-gap*40+Math.max(0,e.minwage-100)*.1,2,25);
+  const deficit=G+S.debt*(.02+e.rate/100)/4*4-S.Y*e.tax/100*.9;
+  S.debt=Math.max(0,S.debt+deficit*.25);
+  const stress=Math.max(0,-gap)*.6*B.bankRisk+(evt&&evt.includes('Financial')?.08:0)+(S.debt/S.Y>1.5?.01:0);
+  S.bank=clamp(S.bank-stress*(.5+rng())+.02,.2,1);
+  S.hist.push({real:S.Y});
+  S.vis={harvest,inv:Ic,evt};
  }
  S.year++;
- const last=S.hist[S.hist.length-1];
- say(`Year ${S.year}: real GDP ${last.real.toFixed(1)}, inflation ${(S.infl*100).toFixed(1)}%, unemployment ${S.unemp.toFixed(1)}%, bank health ${(S.bank*100).toFixed(0)}%`,last.real>S.hist[S.hist.length-5].real?'good':'bad');
- if(S.bank<0.5)say('Warning: banking system fragile – credit crunch.','bad');
- if(S.year>=5)finish();
- render();
-}
-function finish(){
- S.done=true;$('go').disabled=true;
- const real=S.hist[S.hist.length-1].real,g=(Math.pow(real/100,1/5)-1)*100;
- const rank=g>4?'🏆 Economic Wizard':g>2.5?'🥇 Chief Advisor':g>1?'🥈 Solid Hand':g>0?'🥉 Survivor':'💥 Dismissed';
- $('final').innerHTML=`<h2 style="margin-top:12px">Final Score</h2><div style="font-size:28px">${(real).toFixed(1)} <span class="small">real GDP index (start 100)</span></div><div>Avg real growth: <b>${g.toFixed(2)}% / yr</b> — ${rank}</div>`;
-}
-function render(){
- $('status').textContent=`Year ${Math.min(S.year+1,5)}/5`;
- const v=S.hist[S.hist.length-1];
- $('tbl').innerHTML=`<tr><th>Indicator</th><th>Now</th></tr>
- <tr><td>Real GDP</td><td>${v.real.toFixed(1)}</td></tr><tr><td>Inflation</td><td>${(S.infl*100).toFixed(1)}%</td></tr>
- <tr><td>Unemployment</td><td>${S.unemp.toFixed(1)}%</td></tr><tr><td>Govt debt / GDP</td><td>${(S.debt/S.Y*100).toFixed(0)}%</td></tr>
- <tr><td>Bank health</td><td>${(S.bank*100).toFixed(0)}%</td></tr>`;
- const c=$('cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
- const ys=S.hist.map(h=>h.real),lo=Math.min(90,...ys)-2,hi=Math.max(110,...ys)+2;
- x.strokeStyle='#2a3547';x.fillStyle='#9aa4b2';x.font='11px sans-serif';
- for(let i=0;i<=4;i++){const y=10+i*(c.height-30)/4;x.beginPath();x.moveTo(35,y);x.lineTo(c.width-5,y);x.stroke();x.fillText((hi-(hi-lo)*i/4).toFixed(0),2,y+4)}
- x.strokeStyle='#34d399';x.lineWidth=2;x.beginPath();
- ys.forEach((y,i)=>{const px=35+i*(c.width-45)/20,py=10+(hi-y)/(hi-lo)*(c.height-30);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
- x.fillStyle='#9aa4b2';for(let y=0;y<=5;y++)x.fillText('Y'+y,35+y*4*(c.width-45)/20-6,c.height-6);
+ const end=S.hist[S.hist.length-1].real;
+ const growth=(end/start-1)*100;
+ if(growth>2)trust=Math.min(.9,trust+.06);else if(growth<0)trust=Math.max(.3,trust-.06);
+ return{e,evt,growth,start,end}}
+function newGame(){
+ rng=mulberry((Math.random()*1e6)|0);trust=.5;P={...POL0};visited={};
+ S={year:0,Y:100,Yp:100,infl:.02,debt:30,bank:1,unemp:5,hist:[{real:100}],vis:{harvest:1,inv:.12,evt:null}};
+ player.x=900;player.y=610;target=null;
+ updateHUD();updateGoal()}
+
+/* ================= entities ================= */
+const player={x:900,y:610,dir:1,walk:false,t:0};
+const NPCS=[
+ {id:'president',name:'The President',x:860,y:312,col:'#2b2f3a',hat:'top',sash:1,kind:'pres',s:1.15},
+ {id:'hawk',name:'Advisor B (Hawk)',x:790,y:600,col:'#9b2c2c',tie:'#f5c542',kind:'adv'},
+ {id:'dove',name:'Advisor C (Dove)',x:1010,y:600,col:'#2c7a4b',tie:'#fff',kind:'adv'},
+ {id:'bank',name:'Governor Vale',x:350,y:450,col:'#3b5a7a',hat:'top',kind:'spot',spot:'bank'},
+ {id:'treasury',name:'Treasurer Moss',x:1450,y:450,col:'#6b4e2e',kind:'spot',spot:'treasury',bald:1},
+ {id:'farm',name:'Farmer Joe',x:310,y:910,col:'#4a6fa5',hat:'straw',kind:'spot',spot:'farm'},
+ {id:'hall',name:'Union Rep Dana',x:1450,y:920,col:'#d9822b',hat:'hard',kind:'spot',spot:'hall',hair:'#5a2e12'},
+ {id:'shop',name:'Shopkeeper Mei',x:600,y:595,col:'#8e44ad',kind:'shop',hair:'#111'},
+ {id:'ind',name:'Industrialist Rex',x:850,y:945,col:'#444',hat:'top',kind:'ind'},
+];
+NPCS.forEach(n=>{n.hx=n.x;n.hy=n.y;n.t=Math.random()*9});
+const WORKERS=[];for(let i=0;i<8;i++)WORKERS.push({x:700+Math.random()*400,y:560+Math.random()*100,tx:0,ty:0,wait:Math.random()*2,col:['#3d84c6','#c0504d','#e6a23c','#5aa469'][i%4],t:Math.random()*9,idx:i,hair:['#2a1a0a','#6b4423','#111','#c9a063'][i%4]});
+function workerTarget(w,jobless){
+ if(jobless){w.tx=1380+Math.random()*240;w.ty=905+Math.random()*60}
+ else{w.tx=620+Math.random()*560;w.ty=540+Math.random()*130}}
+WORKERS.forEach(w=>workerTarget(w,false));
+
+/* ================= particles ================= */
+const PART=[];
+function spawn(o){PART.push(Object.assign({life:1,age:0,vx:0,vy:0,r:4,col:'#fff'},o))}
+
+/* ================= input ================= */
+const keys={};let target=null,joy={x:0,y:0},modalOpen=false,autoInt=false;
+addEventListener('keydown',e=>{
+ if(modalOpen){const n=parseInt(e.key);if(n>=1&&n<=9&&curOpts[n-1]){curOpts[n-1].fn&&curOpts[n-1].fn()}return}
+ keys[e.key.toLowerCase()]=1;
+ if(['e',' ','enter'].includes(e.key.toLowerCase())){interact();e.preventDefault()}
+ if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+function screenToWorld(px,py){return{x:px/SC+cam.x,y:py/SC+cam.y}}
+cv.addEventListener('pointerdown',e=>{
+ if(modalOpen)return;
+ const p=screenToWorld(e.clientX,e.clientY);
+ for(const b of BUILDINGS){if(p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h){target={x:b.door.x,y:b.door.y};autoInt=true;return}}
+ let best=null,bd=70;for(const n of NPCS){const d=Math.hypot(n.x-p.x,n.y-p.y);if(d<bd){bd=d;best=n}}
+ if(best){target={x:best.x,y:best.y+34};autoInt=true;return}
+ target={x:clamp(p.x,40,WW-40),y:clamp(p.y,80,WH-40)};autoInt=false});
+// joystick
+const joyEl=$('joy'),knob=$('knob');let joyId=null;
+function joyMove(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);target=null;joyMove(e);e.preventDefault()});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joy={x:0,y:0};knob.style.transform=''}};
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+$('act').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+
+/* ================= interaction ================= */
+let near=null;
+function findNear(){
+ let best=null,bd=1e9;
+ for(const n of NPCS){const d=Math.hypot(n.x-player.x,(n.y-player.y)*1.0);if(d<78&&d<bd){bd=d;best=n}}
+ for(const b of BUILDINGS){const d=Math.hypot(b.door.x-player.x,b.door.y-player.y);if(d<70&&d<bd){bd=d;best={b,name:b.name,id:b.id,kind:'bld'}}}
+ return best}
+function interact(){
+ if(modalOpen)return;near=findNear();if(!near)return;
+ beep(520,.08,'triangle');
+ const id=near.kind==='bld'?near.id:(near.kind==='spot'?near.spot:near.id);
+ if(near.kind==='pres'||id==='palace')return presidentTalk();
+ if(SPOTS[id])return spotTalk(id,0);
+ if(id==='hawk'||id==='dove')return advisorTalk(id);
+ if(id==='shop'||id==='market')return shopTalk();
+ if(id==='ind'||id==='factory')return indTalk();
 }
 
-function stick(x,y,s,col,mood,label,arms){const g=document.getElementById("scene").getContext('2d');g.strokeStyle=col;g.lineWidth=3;g.fillStyle='#0f1419';
- g.beginPath();g.arc(x,y-s*2.2,s*.55,0,7);g.fill();g.stroke();
- g.beginPath();g.moveTo(x,y-s*1.65);g.lineTo(x,y-s*.7);g.moveTo(x,y-s*.7);g.lineTo(x-s*.5,y);g.moveTo(x,y-s*.7);g.lineTo(x+s*.5,y);
- const a=arms||0;g.moveTo(x-s*.7,y-s*(1.2-a));g.lineTo(x,y-s*1.4);g.lineTo(x+s*.7,y-s*(1.2-a));g.stroke();
- g.lineWidth=2;g.beginPath();g.arc(x,y-s*2.15+(mood<0?s*.28:0),s*.28,mood<0?Math.PI*1.1:0.1*Math.PI,mood<0?Math.PI*1.9:0.9*Math.PI);g.stroke();
- g.fillStyle=col;g.fillRect(x-s*.2,y-s*2.4,2,2);g.fillRect(x+s*.2,y-s*2.4,2,2);
- if(label){g.fillStyle='#9aa4b2';g.font='11px sans-serif';g.textAlign='center';g.fillText(label,x,y+14)}}
-function drawScene(){const c=document.getElementById("scene"),g=c.getContext('2d'),W=c.width,H=c.height;
- const mood=S.unemp>8||S.infl>0.08?-1:1;
- const sky=S.vis&&S.vis.evt&&S.vis.evt.includes('Drought')?'#3a2f1a':S.infl>0.08?'#3a1f1f':'#16233a';
- g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#1d3a24';g.fillRect(0,200,W,60);
- // government (left): president + 3 advisors
- g.fillStyle='#2a3547';g.fillRect(20,150,230,50);g.fillStyle='#8ab4f8';g.font='bold 12px sans-serif';g.textAlign='left';g.fillText('🏛 THE CABINET',30,168);
- stick(60,200,18,'#facc15',mood,'President',1);
- stick(120,200,14,'#34d399',mood,'YOU (A)',1);stick(170,200,14,'#9aa4b2',mood,'B hawk');stick(220,200,14,'#9aa4b2',mood,'C dove');
- // farm
- const h=S.vis?S.vis.harvest:1;g.fillStyle='#a16207';g.fillRect(290,170,130,30);
- for(let i=0;i<9;i++){g.strokeStyle=h<0.95?'#a16207':'#65a30d';g.lineWidth=3;g.beginPath();g.moveTo(298+i*14,200);g.lineTo(298+i*14,200-8-Math.max(0,h-0.8)*70);g.stroke()}
- stick(440,200,12,'#a3e635',h<.95?-1:1,'Farmers');
- // factory + smoke
- const inv=S.vis?S.vis.inv:.12;g.fillStyle='#475569';g.fillRect(520,140,90,60);g.fillRect(530,115,14,25);g.fillRect(575,120,14,20);
- g.fillStyle='rgba(200,200,200,.5)';for(let i=0;i<Math.round(inv*40);i++){g.beginPath();g.arc(537+Math.sin(i+T/20)*6,110-i*7,5+i*.4,0,7);g.fill()}
- stick(640,200,12,'#fb923c',mood,'Industrialists');
- // bank
- const bk=S.bank,bc=bk>.7?'#34d399':bk>.45?'#fbbf24':'#f87171';
- g.fillStyle=bc;g.beginPath();g.moveTo(700,140);g.lineTo(770,115);g.lineTo(840,140);g.fill();g.fillStyle='#cbd5e1';
- for(let i=0;i<4;i++)g.fillRect(708+i*22,140,10,60);g.fillRect(700,198,140,4);g.fillStyle='#0f1419';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('$',770,135);
- stick(870,200,12,'#60a5fa',bk<.5?-1:1,'Banks');
- // shop
- g.fillStyle='#7c3aed';g.fillRect(910,150,70,50);g.fillStyle='#f472b6';g.fillRect(905,140,80,12);
- stick(950,200,11,'#f472b6',mood,'Shops');
- // workers: 10 stickmen, jobless shown grey
- const jobless=Math.round(S.unemp/25*10+ (S.unemp>5?1:0));
- for(let i=0;i<10;i++)stick(300+i*40,246,8,i<10-jobless?'#e5e7eb':'#6b7280',i<10-jobless?1:-1,null,(Math.sin(T/10+i)+1)/2);
- g.fillStyle='#9aa4b2';g.font='11px sans-serif';g.textAlign='left';g.fillText('Workers (grey = unemployed)',700,252);
- if(S.vis&&S.vis.evt){g.fillStyle='#fbbf24';g.font='bold 14px sans-serif';g.fillText('⚠ '+S.vis.evt,300,30)}
- g.fillStyle='#e6e6e6';g.font='bold 14px sans-serif';g.fillText(`Year ${Math.min(S.year+1,5)}/5   GDP ${S.hist[S.hist.length-1].real.toFixed(1)}   Inflation ${(S.infl*100).toFixed(1)}%   Unemployment ${S.unemp.toFixed(1)}%`,20,24);
+/* ================= modal ================= */
+let curOpts=[];
+function showModal(html,opts){
+ modalOpen=true;curOpts=opts;target=null;
+ const box=$('box');box.innerHTML=html;
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt '+(o.cls||'')+(o.sel?' sel':'');b.innerHTML=`${i+1}. ${o.t}${o.d?`<small>${o.d}</small>`:''}`;b.onclick=()=>{beep(660,.07,'triangle');o.fn&&o.fn()};box.appendChild(b)});
+ $('modal').style.display='flex';box.scrollTop=0}
+function closeModal(){modalOpen=false;$('modal').style.display='none';curOpts=[]}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2200)}
+const fmt=(v,d)=>v.toFixed(d===undefined?1:d);
+
+function stateLine(id){
+ const h=S.vis.harvest,i=S.infl*100,u=S.unemp;
+ switch(id){
+  case'bank':return S.bank<.5?'Banks are shaky. Our loans are going bad. Be careful!':i>6?'Prices are rising too fast. I would like to see tighter money.':u>8?'Business is slow. Cheaper credit would help.':'Credit markets are calm today. What is your plan?';
+  case'treasury':return S.debt/S.Y>1.2?`Debt is ${fmt(S.debt/S.Y*100,0)}% of GDP. We are close to a crisis!`:`Debt stands at ${fmt(S.debt/S.Y*100,0)}% of GDP. The budget is yours to shape.`;
+  case'farm':return h<.95?'The harvest was poor this year. We could really use some help.':h>1.03?'Great harvest! The barns are full.':'A fair harvest. Seeds and fertiliser are getting dear, though.';
+  case'hall':return u>8?`Unemployment is ${fmt(u)}%. Our members are out of work!`:i>6?'Prices are eating up our wages.':'Most of our members are working. Keep it that way.';
+ }return''}
+
+function spotTalk(id,qi){
+ const sp=SPOTS[id],q=sp.qs[qi];
+ const head=`<div class="who">${sp.who}</div><h2>${sp.npc}</h2><p>${qi===0?stateLine(id)+'<br><br>':''}<b>${q.q}</b></p><div style="clear:both"></div>`;
+ const opts=q.o.map(([t,v,d])=>({t,d,sel:P[q.k]===v,fn:()=>{P[q.k]=v;if(qi+1<sp.qs.length)spotTalk(id,qi+1);else{visited[id]=1;closeModal();toast('✔ Policy set');updateGoal();beep(880,.15,'triangle')}}}));
+ opts.push({t:qi+1<sp.qs.length?'Skip this question':'Leave it as it is',cls:'alt',fn:()=>{if(qi+1<sp.qs.length)spotTalk(id,qi+1);else{closeModal()}}});
+ showModal(head,opts)}
+
+function advisorTalk(id){
+ const{hawk,dove}=advisors(),a=id==='hawk'?hawk:dove;
+ const line=id==='hawk'?'"Inflation is the real enemy. Discipline now saves us pain later."':'"People come first. Jobs and growth, or voters will punish us."';
+ showModal(`<div class="who">${id==='hawk'?'🦅':'🕊️'}</div><h2>${id==='hawk'?'Advisor B — the Hawk':'Advisor C — the Dove'}</h2><p>${line}<br><br>My recommendation to the President:</p>
+ <table class="t"><tr><td>Interest rate</td><td>${fmt(a.rate)}%</td></tr><tr><td>Income tax</td><td>${fmt(a.tax,0)}%</td></tr><tr><td>Govt spending</td><td>${fmt(a.spend,0)}% of GDP</td></tr><tr><td>Bank reserves</td><td>${fmt(a.reserve,0)}%</td></tr></table>
+ <p style="font-size:13px;opacity:.8">The President blends all three advisors' proposals. The more your plans work, the more weight he gives you (now ${fmt(trust*100,0)}%).</p>`,[{t:'Got it',fn:closeModal}])}
+function shopTalk(){
+ const i=S.infl*100;
+ showModal(`<div class="who">🛍️</div><h2>Shopkeeper Mei</h2><p>${i>6?`"Everything costs more every week! Inflation is ${fmt(i)}%. My customers are grumbling."`:i<0?'"Prices are falling… customers wait for bargains and sales are slow."':`"Prices are steady at ${fmt(i)}% inflation. Business is fine."`}</p>`,[{t:'Thanks',fn:closeModal}])}
+function indTalk(){
+ const inv=S.vis.inv;
+ showModal(`<div class="who">🏭</div><h2>Industrialist Rex</h2><p>${inv<.08?'"Borrowing costs are too high. I am not building anything new this year."':inv>.14?'"Cheap credit and good orders! We are expanding the factory."':'"We are investing a modest amount. Interest rates and credit are what I watch."'}</p>`,[{t:'Thanks',fn:closeModal}])}
+
+function presidentTalk(){
+ const miss=NEED.filter(k=>!visited[k]).map(k=>({bank:'Central Bank',treasury:'Treasury',farm:'Farm',hall:'Workers\' Hall'}[k]));
+ const e=enact();
+ const last=S.year+1;
+ showModal(`<div class="who">🎩</div><h2>The President — Year ${last} of 5</h2><p>${miss.length?`"You have not yet visited: <b>${miss.join(', ')}</b>. Do you want to submit anyway?"`:'"Well? Your plan is ready? Let us see what the nation thinks."'}</p>
+ <table class="t"><tr><td>Interest rate</td><td>${fmt(P.rate)}%</td></tr><tr><td>Income tax</td><td>${P.tax}%</td></tr><tr><td>Govt spending</td><td>${P.spend}% of GDP</td></tr><tr><td>Bank reserves</td><td>${P.reserve}%</td></tr><tr><td>Farm subsidy</td><td>${P.subsidy}%</td></tr><tr><td>Minimum wage</td><td>${P.minwage}</td></tr></table>
+ <p style="font-size:13px;opacity:.85">After blending with Advisors B and C, the President will actually enact: rate ${fmt(e.rate)}%, tax ${fmt(e.tax,0)}%, spending ${fmt(e.spend,0)}%.</p>`,
+ [{t:'Submit proposal — run the year',cls:'go',fn:runYear},{t:'Not yet, I will keep working',cls:'alt',fn:closeModal}])}
+
+function runYear(){
+ closeModal();modalOpen=true;
+ const sn=$('season');sn.style.display='flex';
+ const names=['Spring','Summer','Autumn','Winter'];let q=0;
+ const tick=()=>{if(q<4){sn.innerHTML=`Year ${S.year+1}<small>${names[q]}…</small>`;beep(300+q*80,.12,'triangle');q++;setTimeout(tick,420)}else{
+   const res=simYear();sn.style.display='none';report(res);}};
+ tick()}
+
+function spark(){
+ const ys=S.hist.map(h=>h.real),lo=Math.min(95,...ys)-1,hi=Math.max(105,...ys)+1,w=500,h=90;
+ const pts=ys.map((y,i)=>`${(i/(ys.length-1||1))*w},${h-(y-lo)/(hi-lo)*h}`).join(' ');
+ return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="90" style="background:#14202b;border-radius:10px"><polyline fill="none" stroke="#7fe3a0" stroke-width="4" points="${pts}"/></svg>`}
+function cls(v,a,b){return v<a?'ok':v<b?'mid':'bad'}
+function report(res){
+ modalOpen=false;visited={};updateHUD();updateGoal();
+ const done=S.year>=5;
+ let ev=res.evt?`<p>⚠️ <b>${res.evt}!</b></p>`:'';
+ const html=`<h2>Year ${S.year} report</h2>${ev}
+ <table class="t"><tr><td>Real GDP</td><td>${fmt(res.end)} (${res.growth>=0?'+':''}${fmt(res.growth)}%)</td></tr>
+ <tr><td>Inflation</td><td class="${cls(S.infl*100,4,7)}">${fmt(S.infl*100)}%</td></tr>
+ <tr><td>Unemployment</td><td class="${cls(S.unemp,7,10)}">${fmt(S.unemp)}%</td></tr>
+ <tr><td>Debt / GDP</td><td class="${cls(S.debt/S.Y*100,80,130)}">${fmt(S.debt/S.Y*100,0)}%</td></tr>
+ <tr><td>Bank health</td><td class="${S.bank>.7?'ok':S.bank>.5?'mid':'bad'}">${fmt(S.bank*100,0)}%</td></tr></table>${spark()}`;
+ if(!done)showModal(html+`<p style="margin-top:10px">${res.growth>2?'The President is pleased. He trusts you more.':res.growth<0?'The President is worried. He trusts you less.':'A so-so year.'}</p>`,[{t:`Begin Year ${S.year+1}`,cls:'go',fn:closeModal}]);
+ else{
+  const real=S.hist[S.hist.length-1].real,gr=(Math.pow(real/100,1/5)-1)*100;
+  const rank=gr>4?'🏆 Economic Wizard':gr>2.5?'🥇 Chief Advisor':gr>1?'🥈 Solid Hand':gr>0?'🥉 Survivor':'💥 Dismissed';
+  showModal(html+`<h2 style="margin-top:14px">Final result</h2><p style="font-size:24px;margin:4px 0"><b>${rank}</b></p><p>Average real growth: <b>${fmt(gr,2)}% per year</b>. Real GDP ${fmt(real)} (start 100).</p>`,[{t:'Play again',cls:'go',fn:()=>{closeModal();newGame()}}])}
 }
-let T=0;setInterval(()=>{T++;if(S)drawScene()},80);
-$('go').onclick=()=>{if(!S.done)simYear()};
-$('reset').onclick=newGame;
-newGame();
+function intro(){
+ showModal(`<div class="who">🏛️</div><h2>Welcome, Chief Economic Advisor</h2>
+ <p>You have <b>5 years</b> to grow the economy of Con-onmix. Each year:</p>
+ <p>1️⃣ Walk to the <b>Central Bank, Treasury, Farm</b> and <b>Workers' Hall</b>, talk to the people there and choose policies.<br>
+ 2️⃣ Talk to the <b>advisors</b>, <b>shopkeeper</b> and <b>industrialist</b> for hints. The President blends your plan with theirs.<br>
+ 3️⃣ Go to the <b>Palace</b> and submit your plan to the President.</p>
+ <p style="font-size:13px;opacity:.85">${document.body.classList.contains('touch')?'Drag the joystick to walk, or tap anywhere. Tap TALK next to someone.':'WASD / arrow keys to walk, or click anywhere. Press E / Space to talk. Number keys pick options.'}</p>`,[{t:'Start the game',cls:'go',fn:closeModal}])}
+
+/* ================= HUD ================= */
+function updateHUD(){
+ setTimeout(()=>document.documentElement.style.setProperty('--gy',($('hud').offsetHeight+6)+'px'),0);
+ const v=S.hist[S.hist.length-1].real;
+ $('hud').innerHTML=`<div class="pill"><small>Year</small>${Math.min(S.year+1,5)}/5</div>
+ <div class="pill"><small>GDP</small>${fmt(v)}</div>
+ <div class="pill ${cls(S.infl*100,4,7)}"><small>Inflation</small>${fmt(S.infl*100)}%</div>
+ <div class="pill ${cls(S.unemp,7,10)}"><small>Unemployed</small>${fmt(S.unemp)}%</div>
+ <div class="pill ${cls(S.debt/S.Y*100,80,130)}"><small>Debt</small>${fmt(S.debt/S.Y*100,0)}%</div>
+ <div class="pill ${S.bank>.7?'ok':S.bank>.5?'mid':'bad'}"><small>Banks</small>${fmt(S.bank*100,0)}%</div>`}
+function updateGoal(){
+ const left=NEED.filter(k=>!visited[k]);
+ const nm={bank:'Central Bank',treasury:'Treasury',farm:'Farm',hall:'Workers\' Hall'};
+ $('goal').innerHTML=`<span>${left.length?'Visit: '+left.map(k=>nm[k]).join(' · '):'✔ All policies set. Go to the Palace and submit!'}</span>`}
+
+/* ================= rendering ================= */
+const cam={x:0,y:0};
+// static background, rendered once at 2x
+const BG=document.createElement('canvas');BG.width=WW*2;BG.height=WH*2;
+(function(){
+ const b=BG.getContext('2d');b.scale(2,2);
+ const gr=b.createLinearGradient(0,0,0,WH);gr.addColorStop(0,'#5fa84f');gr.addColorStop(1,'#4a9144');b.fillStyle=gr;b.fillRect(0,0,WW,WH);
+ let s=12345;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<2200;i++){const x=R()*WW,y=R()*WH;b.fillStyle=R()<.5?'rgba(255,255,255,.06)':'rgba(0,40,0,.07)';b.fillRect(x,y,3,2)}
+ for(let i=0;i<260;i++){const x=R()*WW,y=R()*WH;b.fillStyle=['#fff6a8','#ffb3c6','#fff'][i%3];b.beginPath();b.arc(x,y,2,0,7);b.fill()}
+ // roads
+ const road=(pts,w)=>{b.lineCap='round';b.lineJoin='round';b.strokeStyle='#8c7a58';b.lineWidth=w+8;b.beginPath();pts.forEach((p,i)=>i?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke();b.strokeStyle='#d9c79c';b.lineWidth=w;b.beginPath();pts.forEach((p,i)=>i?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke()};
+ BUILDINGS.forEach(bl=>{if(bl.id==='market')return;road([[bl.door.x,bl.door.y-10],[bl.door.x,bl.door.y+(bl.door.y<500?30:-40)],[900,520]],54)});
+ road([[620,576],[900,576]],40);
+ b.fillStyle='#cdbd96';b.beginPath();b.arc(900,525,150,0,7);b.fill();b.strokeStyle='#8c7a58';b.lineWidth=6;b.stroke();
+ b.strokeStyle='rgba(255,255,255,.35)';b.lineWidth=2;b.beginPath();b.arc(900,525,128,0,7);b.stroke();
+ // farm fields
+ for(let r=0;r<6;r++){b.fillStyle=r%2?'#7a5a30':'#8a6a3a';b.fillRect(400,700+r*28,200,22)}
+ // trees
+ const trees=[[60,120],[120,60],[40,300],[90,480],[50,620],[60,980],[420,990],[520,1030],[640,980],[700,200],[1100,200],[1240,100],[1300,330],[1720,120],[1740,440],[1720,640],[1700,1000],[1180,1000],[1250,820],[1100,860],[640,300],[560,150],[470,420],[1200,520],[1260,640],[1160,420],[600,800],[690,880],[70,810],[470,570],[1330,520],[1190,730]];
+ trees.forEach(([x,y])=>{b.fillStyle='rgba(0,0,0,.22)';b.beginPath();b.ellipse(x,y+22,26,9,0,0,7);b.fill();b.fillStyle='#6b4a2a';b.fillRect(x-4,y,8,22);
+  [['#2f7a3b',0,-10,26],['#3d9648',-8,-2,20],['#46a653',9,-6,18]].forEach(c=>{b.fillStyle=c[0];b.beginPath();b.arc(x+c[1],y+c[2],c[3],0,7);b.fill()})});
+ // fountain base
+ b.fillStyle='#b9c3c9';b.beginPath();b.ellipse(900,535,52,34,0,0,7);b.fill();
+})();
+
+function drawBuilding(b){
+ const{x,y,w,h}=b,T=performance.now()/1000;
+ g.save();
+ g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x+w/2,y+h+4,w*.55,12,0,0,7);g.fill();
+ if(b.id==='market'){
+  g.fillStyle='#7a5a30';g.fillRect(x+6,y+22,8,h-22);g.fillRect(x+w-14,y+22,8,h-22);
+  g.fillStyle='#d9b27a';g.fillRect(x+8,y+h-18,w-16,18);
+  for(let i=0;i<6;i++){g.fillStyle=i%2?'#fff':'#d14a4a';g.beginPath();g.moveTo(x-6+i*21,y);g.lineTo(x-6+(i+1)*21,y);g.lineTo(x-2+(i+1)*21,y+26);g.lineTo(x-2+i*21,y+26);g.fill()}
+  g.font='20px serif';g.textAlign='center';g.fillText('🍎🥖🧀',x+w/2,y+h-4);
+  g.restore();return}
+ const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,b.c1);gr.addColorStop(1,b.c2);
+ g.fillStyle=gr;rr(x,y,w,h,5);g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.stroke();
+ // windows
+ const win=(wx,wy,ww,wh)=>{g.fillStyle='#2b3b4d';g.fillRect(wx,wy,ww,wh);g.fillStyle='rgba(180,220,255,.5)';g.fillRect(wx+2,wy+2,ww/2-3,wh-4);g.fillRect(wx+ww/2+1,wy+2,ww/2-3,wh-4)};
+ const cx=x+w/2;
+ if(b.id==='palace'){
+  g.fillStyle='#c9a35b';g.beginPath();g.moveTo(x-12,y+36);g.lineTo(cx,y-30);g.lineTo(x+w+12,y+36);g.closePath();g.fill();g.strokeStyle='#8a6a2a';g.lineWidth=3;g.stroke();
+  g.fillStyle='#f6e9c4';g.beginPath();g.moveTo(x+30,y+34);g.lineTo(cx,y-12);g.lineTo(x+w-30,y+34);g.closePath();g.fill();
+  g.fillStyle='#d4af37';g.beginPath();g.arc(cx,y+8,16,0,7);g.fill();
+  g.strokeStyle='#555';g.lineWidth=3;g.beginPath();g.moveTo(cx,y-30);g.lineTo(cx,y-70);g.stroke();
+  g.fillStyle='#d33';g.beginPath();g.moveTo(cx,y-70);g.lineTo(cx+30+Math.sin(T*4)*3,y-62);g.lineTo(cx,y-52);g.fill();
+  for(let i=0;i<6;i++){g.fillStyle='#fffaf0';g.fillRect(x+24+i*50,y+40,16,h-60);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+34+i*50,y+40,6,h-60)}
+  for(let i=0;i<2;i++)win(x+60+i*180,y+70,40,50)}
+ else if(b.id==='bank'){
+  const hc=S.bank>.7?'#5aa469':S.bank>.5?'#e0a93c':'#c0504d';
+  g.fillStyle=hc;g.beginPath();g.moveTo(x-10,y+34);g.lineTo(cx,y-24);g.lineTo(x+w+10,y+34);g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=3;g.stroke();
+  g.fillStyle='#fff';g.font='bold 28px sans-serif';g.textAlign='center';g.fillText('$',cx,y+28);
+  for(let i=0;i<5;i++){g.fillStyle='#f4f7fa';g.fillRect(x+16+i*45,y+40,14,h-58)}
+  g.fillStyle='rgba(0,0,0,.08)';g.fillRect(x,y+h-18,w,18)}
+ else if(b.id==='treasury'){
+  g.fillStyle='#8a7340';g.fillRect(x-6,y+10,w+12,22);
+  g.fillStyle='#e6c04a';g.beginPath();g.arc(cx,y+10,34,Math.PI,0);g.fill();g.strokeStyle='#8a6a2a';g.lineWidth=3;g.stroke();
+  g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText('£€$',cx,y+8);
+  for(let i=0;i<5;i++){g.fillStyle='#fffaf0';g.fillRect(x+16+i*45,y+40,14,h-58)}}
+ else if(b.id==='farm'){
+  g.fillStyle='#5a1a14';g.beginPath();g.moveTo(x-10,y+40);g.lineTo(x+30,y-12);g.lineTo(x+w-30,y-12);g.lineTo(x+w+10,y+40);g.closePath();g.fill();
+  g.strokeStyle='#fff';g.lineWidth=5;const bx=x+w/2-35;g.strokeRect(bx,y+h-70,70,70);g.beginPath();g.moveTo(bx,y+h-70);g.lineTo(bx+70,y+h);g.moveTo(bx+70,y+h-70);g.lineTo(bx,y+h);g.stroke();
+  g.fillStyle='#f5d142';g.beginPath();g.arc(x+w-22,y+40,12,0,7);g.fill()}
+ else if(b.id==='factory'){
+  g.fillStyle='#4d5864';for(let i=0;i<4;i++){g.beginPath();g.moveTo(x+i*60,y+30);g.lineTo(x+i*60+60,y);g.lineTo(x+i*60+60,y+30);g.fill()}
+  g.fillStyle='#6b3b2a';g.fillRect(x+30,y-50,24,60);g.fillRect(x+w-70,y-34,22,44);
+  g.fillStyle='#b5442a';g.fillRect(x+30,y-50,24,8);g.fillRect(x+w-70,y-34,22,8);
+  for(let i=0;i<4;i++)win(x+18+i*54,y+50,40,34);
+  g.fillStyle='#e2b441';g.fillRect(x,y+h-12,w,12)}
+ else if(b.id==='hall'){
+  g.fillStyle='#5a3a22';g.beginPath();g.moveTo(x-10,y+30);g.lineTo(cx,y-30);g.lineTo(x+w+10,y+30);g.closePath();g.fill();
+  g.fillStyle='#f4d03f';rr(cx-62,y+8,124,24,6);g.fill();g.fillStyle='#4a3010';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText('WORKERS\' HALL',cx,y+25);
+  win(x+24,y+60,44,40);win(x+w-68,y+60,44,40)}
+ // door
+ g.fillStyle='#4a2f1b';rr(cx-17,y+h-40,34,40,4);g.fill();g.fillStyle='#e6c04a';g.beginPath();g.arc(cx+9,y+h-20,2.5,0,7);g.fill();
+ // name plate
+ g.font='bold 14px sans-serif';g.textAlign='center';const tw=g.measureText(b.name).width;
+ g.fillStyle='rgba(15,25,35,.75)';rr(cx-tw/2-8,y+h+4,tw+16,20,8);g.fill();g.fillStyle='#fff';g.fillText(b.name,cx,y+h+19);
+ if(visited[b.id]){g.font='24px sans-serif';g.fillText('✅',x+w-16,y+22)}
+ g.restore()}
+
+function person(x,y,o){
+ const t=o.t||0,wk=o.walk?Math.sin(t*12):0,s=o.s||1,bob=o.walk?-Math.abs(Math.sin(t*12))*2:Math.sin(t*2)*.8;
+ g.save();g.translate(x,y);g.scale(s,s);
+ g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(0,2,13,5,0,0,7);g.fill();
+ g.lineCap='round';g.strokeStyle=o.pants||'#2b2f3a';g.lineWidth=6;
+ g.beginPath();g.moveTo(-5,-17);g.lineTo(-5+wk*6,-1);g.moveTo(5,-17);g.lineTo(5-wk*6,-1);g.stroke();
+ g.translate(0,bob);
+ // arms
+ g.strokeStyle=o.col;g.lineWidth=6;g.beginPath();g.moveTo(-11,-36);g.lineTo(-14-wk*3,-20);g.moveTo(11,-36);g.lineTo(14+wk*3,-20);g.stroke();
+ g.fillStyle='#f1c9a0';g.beginPath();g.arc(-14-wk*3,-19,3.2,0,7);g.arc(14+wk*3,-19,3.2,0,7);g.fill();
+ // torso
+ g.fillStyle=o.col;rr(-11,-42,22,27,8);g.fill();
+ if(o.tie){g.fillStyle=o.tie;g.beginPath();g.moveTo(0,-41);g.lineTo(3.5,-30);g.lineTo(0,-24);g.lineTo(-3.5,-30);g.closePath();g.fill()}
+ if(o.sash){g.strokeStyle='#e6c04a';g.lineWidth=4;g.beginPath();g.moveTo(-9,-41);g.lineTo(9,-17);g.stroke()}
+ // head
+ g.fillStyle='#f1c9a0';g.beginPath();g.arc(0,-52,11,0,7);g.fill();
+ if(!o.bald){g.fillStyle=o.hair||'#3a2412';g.beginPath();g.arc(0,-55,11,Math.PI*1.05,Math.PI*1.95);g.fill()}
+ // face
+ g.fillStyle='#222';g.fillRect(-5,-53,2.4,3);g.fillRect(3,-53,2.4,3);
+ g.strokeStyle='#7a3b2e';g.lineWidth=1.6;g.beginPath();
+ if(o.sad)g.arc(0,-43,4,Math.PI*1.15,Math.PI*1.85);else g.arc(0,-48,4,.15*Math.PI,.85*Math.PI);g.stroke();
+ if(o.glasses){g.strokeStyle='#222';g.lineWidth=1.4;g.strokeRect(-7,-55,6,5);g.strokeRect(1,-55,6,5)}
+ // hats
+ if(o.hat==='top'){g.fillStyle='#1d1d1d';g.fillRect(-12,-62,24,4);g.fillRect(-8,-78,16,17);g.fillStyle='#b8312f';g.fillRect(-8,-66,16,3)}
+ if(o.hat==='straw'){g.fillStyle='#e3c46a';g.beginPath();g.ellipse(0,-61,18,5,0,0,7);g.fill();g.beginPath();g.arc(0,-62,9,Math.PI,0);g.fill()}
+ if(o.hat==='hard'){g.fillStyle='#f4c430';g.beginPath();g.arc(0,-60,12,Math.PI,0);g.fill();g.fillRect(-14,-61,28,4)}
+ if(o.case){g.fillStyle='#6b4423';rr(12+wk*3,-18,16,12,2);g.fill()}
+ g.restore();
+ // label & emote
+ if(o.label){g.font='bold 12px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(o.label,x,y-(88*s+ (o.hat?4:0)));g.fillStyle=o.lc||'#fff';g.fillText(o.label,x,y-(88*s+(o.hat?4:0)))}
+ if(o.emote){g.font='20px serif';g.textAlign='center';g.fillText(o.emote,x+18,y-70*s)}
+}
+
+function draw(){
+ g.setTransform(DPR,0,0,DPR,0,0);
+ const vw=W/SC,vh=H/SC;
+ cam.x=vw>=WW?(WW-vw)/2:clamp(player.x-vw/2,0,WW-vw);
+ cam.y=vh>=WH?(WH-vh)/2:clamp(player.y-vh/2-20,0,WH-vh);
+ g.fillStyle='#2f6a38';g.fillRect(0,0,W,H);
+ g.save();g.scale(SC,SC);g.translate(-cam.x,-cam.y);
+ g.drawImage(BG,0,0,WW,WH);
+ // fields (crops reflect harvest)
+ const h=S.vis.harvest,dry=h<.95;
+ for(let r=0;r<6;r++)for(let c=0;c<10;c++){const cx=410+c*19,cy=708+r*28;g.strokeStyle=dry?'#b59a4a':'#5ec24b';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,cy-6-Math.max(0,h-.8)*30);g.stroke()}
+ // fountain
+ const T=performance.now()/1000;
+ g.fillStyle='#6fb4e8';g.beginPath();g.ellipse(900,533,44,28,0,0,7);g.fill();
+ g.fillStyle='#e9eef2';g.fillRect(894,490,12,45);
+ for(let i=0;i<8;i++){const a=i/8*6.28+T*2;g.fillStyle='rgba(180,225,255,.8)';g.beginPath();g.arc(900+Math.cos(a)*(8+((T*40+i*7)%26)),492+((T*40+i*7)%26)*.8,2.6,0,7);g.fill()}
+ // draw buildings and entities sorted by y
+ const items=[];
+ BUILDINGS.forEach(b=>items.push({y:b.y+b.h,f:()=>drawBuilding(b)}));
+ const unemp=Math.round(clamp(S.unemp/25*8+(S.unemp>5?1:0),0,8));
+ NPCS.forEach(n=>items.push({y:n.y,f:()=>{
+  let sad=false,emote='';
+  if(n.id==='farm'){sad=S.vis.harvest<.95;emote=sad?'😟':'😊'}
+  if(n.id==='bank'){sad=S.bank<.5;emote=sad?'😰':'💰'}
+  if(n.id==='treasury'){sad=S.debt/S.Y>1.2;emote=sad?'😬':'🧮'}
+  if(n.id==='hall'){sad=S.unemp>8;emote=sad?'😠':'✊'}
+  if(n.id==='shop'){sad=S.infl>.06;emote=sad?'😤':'🙂'}
+  if(n.id==='ind'){sad=S.vis.inv<.08;emote=sad?'😒':'📈'}
+  if(n.id==='president'){emote='🎩'}
+  const isNear=near&&near.id===n.id&&near.kind!=='bld';
+  person(n.x,n.y,{col:n.col,hat:n.hat,tie:n.tie,sash:n.sash,bald:n.bald,hair:n.hair,s:n.s,sad,emote,t:n.t,label:n.name,lc:isNear?'#ffd37a':'#fff',walk:false})}}));
+ WORKERS.forEach(w=>items.push({y:w.y,f:()=>person(w.x,w.y,{col:w.idx<8-unemp?w.col:'#7a7f86',pants:w.idx<8-unemp?'#2b3550':'#555',hat:w.idx<8-unemp?'hard':null,hair:w.hair,sad:w.idx>=8-unemp,walk:w.moving,t:w.t})}));
+ items.push({y:player.y,f:()=>person(player.x,player.y,{col:'#2a5d9f',tie:'#e6c04a',glasses:1,case:1,walk:player.walk,t:player.t,label:'YOU',lc:'#9be28d'})});
+ items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+ // particles
+ PART.forEach(p=>{g.globalAlpha=clamp(1-p.age/p.life,0,1);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(p.grow?1+p.age*1.5:1),0,7);g.fill()});g.globalAlpha=1;
+ // arrow to target
+ if(target){g.strokeStyle='rgba(255,214,102,.9)';g.lineWidth=3;g.beginPath();g.arc(target.x,target.y,10+Math.sin(T*8)*2,0,7);g.stroke()}
+ g.restore();
+ // event tint
+ const ev=S.vis.evt;
+ if(ev){g.fillStyle=ev.includes('Drought')?'rgba(190,130,40,.18)':ev.includes('Financial')?'rgba(190,40,40,.15)':'rgba(255,230,120,.1)';g.fillRect(0,0,W,H);
+  g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle='#ffd37a';g.lineWidth=3;g.strokeStyle='#000';const tx='⚠ '+ev+' (last year)';g.strokeText(tx,W/2,92);g.fillText(tx,W/2,92)}
+ // vignette
+ const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+}
+
+/* ================= update loop ================= */
+let last=performance.now();
+function update(dt){
+ player.t+=dt;
+ let mx=0,my=0;
+ if(!modalOpen){
+  if(keys['arrowleft']||keys['a'])mx-=1;if(keys['arrowright']||keys['d'])mx+=1;
+  if(keys['arrowup']||keys['w'])my-=1;if(keys['arrowdown']||keys['s'])my+=1;
+  if(joy.x||joy.y){mx=joy.x;my=joy.y}
+  if(mx||my)target=null;
+  else if(target){const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy);if(d<8){target=null;if(autoInt){autoInt=false;interact()}}else{mx=dx/d;my=dy/d}}
+ }
+ const m=Math.hypot(mx,my);
+ player.walk=false;
+ if(m>.05){
+  const sp=235*dt*Math.min(1,m);const nx=player.x+mx/m*sp,ny=player.y+my/m*sp;
+  const ox=player.x,oy=player.y;
+  if(!blocked(nx,player.y))player.x=nx;
+  if(!blocked(player.x,ny))player.y=ny;
+  if(Math.hypot(player.x-ox,player.y-oy)<sp*.2&&target){target=null;if(autoInt){autoInt=false;near=findNear();if(near)interact()}}
+  else player.walk=true;
+ }
+ // near prompt
+ near=modalOpen?near:findNear();
+ const hint=$('hint');
+ if(near&&!modalOpen){hint.style.display='block';hint.textContent=(document.body.classList.contains('touch')?'Tap TALK: ':'Press E: ')+'talk to '+near.name}else hint.style.display='none';
+ // npc idle
+ NPCS.forEach(n=>{n.t+=dt});
+ // workers
+ const unemp=Math.round(clamp(S.unemp/25*8+(S.unemp>5?1:0),0,8));
+ WORKERS.forEach(w=>{
+  w.t+=dt;const jobless=w.idx>=8-unemp;
+  if(w.jl!==jobless){w.jl=jobless;workerTarget(w,jobless)}
+  const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);
+  if(d>6){w.moving=true;const sp=(jobless?40:55)*dt;const nx=w.x+dx/d*sp,ny=w.y+dy/d*sp;if(!blocked(nx,ny)){w.x=nx;w.y=ny}else w.wait=0}
+  else{w.moving=false;w.wait-=dt;if(w.wait<=0){w.wait=1+Math.random()*3;workerTarget(w,jobless)}}
+ });
+ // particles
+ const inv=S.vis.inv;
+ if(Math.random()<dt*inv*40){const f=BY.factory;spawn({x:f.x+42,y:f.y-50,vx:8,vy:-24,r:6,life:2.4,col:'rgba(210,210,215,.7)',grow:1});spawn({x:f.x+f.w-59,y:f.y-34,vx:8,vy:-24,r:5,life:2.2,col:'rgba(210,210,215,.7)',grow:1})}
+ if(S.bank>.7&&Math.random()<dt*.8){const b=BY.bank;spawn({x:b.x+b.w/2+(Math.random()-.5)*60,y:b.y,vx:0,vy:-30,r:5,life:1.6,col:'#f5d142'})}
+ if(S.vis.evt&&S.vis.evt.includes('boom')&&Math.random()<dt*10)spawn({x:Math.random()*WW,y:Math.random()*WH,vy:-20,r:3,life:1.5,col:'#ffe27a'});
+ if(S.vis.evt&&S.vis.evt.includes('Financial')&&Math.random()<dt*3)spawn({x:Math.random()*WW,y:BY.bank.y,vy:20,r:3,life:1.2,col:'#f66'});
+ for(let i=PART.length-1;i>=0;i--){const p=PART[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.age>p.life)PART.splice(i,1)}
+}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ update(dt);draw();requestAnimationFrame(frame)}
+newGame();intro();updateHUD();
+requestAnimationFrame(frame);
 </script></body></html>
