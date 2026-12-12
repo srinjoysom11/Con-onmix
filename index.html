@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Con-onmix – Economic Advisor Game (prototype)</title>
+<meta name="claude:search" content="A turn-based economic strategy game. You play one of three economic advisors to a president, setting interest rates, taxes, spending and other policy over five years while farmers, banks, industrialists, shops and workers react. A stickman scene shows the economy; your score is real GDP growth. Similar to a simple macroeconomics simulator.">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f1419;color:#e6e6e6}
+header{padding:12px 20px;background:#1a2230;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px;color:#8ab4f8}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:12px}
+.card{background:#1a2230;border-radius:8px;padding:12px}
+label{display:block;font-size:12px;margin-top:8px}label span{float:right;color:#8ab4f8}
+input[type=range]{width:100%}
+button{background:#3b82f6;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:14px;cursor:pointer;margin-top:10px}
+button:disabled{background:#444}button.alt{background:#374151}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px 6px;text-align:right;border-bottom:1px solid #2a3547}th:first-child,td:first-child{text-align:left}
+#log{font-size:12px;max-height:160px;overflow:auto}#log div{margin:3px 0}
+.ev{color:#fbbf24}.bad{color:#f87171}.good{color:#34d399}
+canvas{width:100%;height:220px;background:#111826;border-radius:6px}
+.small{font-size:11px;color:#9aa4b2}
+</style></head><body>
+<header><h1>🏛️ Con-onmix <span class="small">prototype v0.1</span></h1><div id="status"></div></header>
+<canvas id="scene" width="1000" height="260" style="width:calc(100% - 24px);margin:12px;border-radius:8px;display:block"></canvas>
+<main>
+<section class="card"><h2>1. Behaviour settings (the world)</h2>
+<div id="behav"></div><button class="alt" id="reset">Apply &amp; restart game</button></section>
+<section class="card"><h2>2. Your policy proposal (you = Advisor A)</h2>
+<div id="pol"></div>
+<div class="small" style="margin-top:8px">Advisor B (hawk) and C (dove) also advise. The President enacts a weighted blend of the three.</div>
+<button id="go">Submit proposal → simulate next year</button></section>
+<section class="card"><h2>3. Economy</h2><canvas id="cv" width="600" height="220"></canvas>
+<table id="tbl"></table></section>
+<section class="card"><h2>4. Presidential briefing</h2><div id="log"></div>
+<div id="final"></div></section>
+</main>
+<script>
+// ---------- settings ----------
+const BEHAV=[
+ ['mpc','Households: propensity to consume',0.4,0.95,0.75,0.01],
+ ['invAnimal','Industrialists: animal spirits',0.5,1.5,1.0,0.05],
+ ['rateSens','Industrialists: sensitivity to interest rate',0,3,1.2,0.1],
+ ['bankRisk','Banks: risk appetite (lending)',0.3,1.3,0.8,0.05],
+ ['farmVol','Farmers: harvest volatility',0,0.25,0.08,0.01],
+ ['wageStick','Workers: wage stickiness',0,0.95,0.6,0.05],
+ ['infExp','Shop owners: inflation expectation drift',0,1,0.4,0.05],
+ ['trust','President trust in YOU (vs. B & C)',0.2,1,0.34,0.02],
+ ['seed','Random seed',1,99,7,1]
+];
+const POL=[
+ ['rate','Policy interest rate (%/yr)',0,15,5,0.25],
+ ['tax','Income tax rate (%)',5,50,25,1],
+ ['spend','Government spending (% of GDP)',5,40,20,1],
+ ['reserve','Bank reserve requirement (%)',2,30,10,1],
+ ['subsidy','Farm subsidy (% of govt budget)',0,10,2,0.5],
+ ['minwage','Minimum wage (index, 100=market)',70,130,95,1]
+];
+const B={},P={};
+function build(el,def,store,setter){el.innerHTML='';def.forEach(([k,n,lo,hi,v,st])=>{
+ store[k]=v;const l=document.createElement('label');
+ l.innerHTML=`${n}<span id="v_${k}">${v}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${v}">`;
+ l.querySelector('input').oninput=e=>{store[k]=+e.target.value;l.querySelector('span').textContent=store[k]};el.appendChild(l)})}
+build(behav,BEHAV,B);build(pol,POL,P);
+// ---------- sim ----------
+let S,rng;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(){return Math.sqrt(-2*Math.log(rng()+1e-9))*Math.cos(2*Math.PI*rng())}
+function newGame(){
+ rng=mulberry(B.seed);
+ S={year:0,Y:100,Yp:100,Pl:1,infl:0.02,debt:30,bank:1,unemp:5,wage:1,hist:[{q:0,real:100}],log:[],done:false};
+ $('log').innerHTML='';$('final').innerHTML='';$('go').disabled=false;
+ say('Year 1 begins. GDP index = 100. You have 5 years.');render();
+}
+function say(t,c){const d=document.createElement('div');d.className=c||'';d.textContent=t;$('log').prepend(d)}
+function $(i){return document.getElementById(i)}
+// other advisors propose
+function advisors(){
+ const hawk={rate:Math.min(15,P.rate+3),tax:P.tax,spend:Math.max(5,P.spend-5),reserve:15,subsidy:1,minwage:90};
+ const dove={rate:Math.max(0,P.rate-3),tax:Math.max(5,P.tax-4),spend:P.spend+5,reserve:6,subsidy:4,minwage:105};
+ // hawk/dove react to current state, not just to player
+ if(S.infl>0.05){hawk.rate=Math.max(hawk.rate,S.infl*100+2)}
+ if(S.unemp>8){dove.spend=Math.max(dove.spend,28);dove.rate=Math.min(dove.rate,2)}
+ return {hawk,dove};
+}
+function enact(){
+ const {hawk,dove}=advisors(),w=B.trust,o=(1-w)/2,e={};
+ for(const k in P)e[k]=w*P[k]+o*hawk[k]+o*dove[k];
+ return {e,hawk,dove};
+}
+function simYear(){
+ const {e,hawk,dove}=enact();
+ say(`Year ${S.year+1} policy → rate ${e.rate.toFixed(1)}%, tax ${e.tax.toFixed(0)}%, spend ${e.spend.toFixed(0)}%, reserve ${e.reserve.toFixed(0)}%, subsidy ${e.subsidy.toFixed(1)}%, min wage ${e.minwage.toFixed(0)}`);
+ // random shock for year
+ let shock=0,evt=null;const r=rng();
+ if(r<0.12){evt=['Drought hits farmers',-0.04]}
+ else if(r<0.22){evt=['Global commodity boom',+0.03]}
+ else if(r<0.30){evt=['Financial panic abroad',-0.05]}
+ if(evt){shock=evt[1];say('EVENT: '+evt[0],'ev')}
+ for(let q=0;q<4;q++){
+  const rr=e.rate/100-S.infl;                       // real policy rate
+  const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+  // farmers: harvest quality (noise, drought, subsidy)
+  const harvest=1+gauss()*B.farmVol*0.5+(evt&&evt[0].includes('Drought')?-0.08:0)+e.subsidy*0.01;
+  // banks: credit supply (risk appetite, reserve requirement, health)
+  const credit=B.bankRisk*(1-e.reserve/100)*S.bank;
+  const cf=clamp(0.5+0.5*credit/0.72,0.2,1.5);
+  // households + workers (consumption, with import leakage 20%)
+  const wageF=1+0.003*(e.minwage-100);
+  const Cc=B.mpc*(1-e.tax/100)*clamp(1-1.0*(rr-0.02),0.7,1.2)*0.8*wageF;
+  // industrialists: accelerator investment
+  const Ic=0.15*B.invAnimal*clamp(1-B.rateSens*(rr-0.02)*3,0.2,1.6)*cf*0.8;
+  // government + autonomous demand (exports, farm sales)
+  const debtDrag=S.debt/S.Y>1.5?0.97:1;
+  const G=e.spend/100*S.Yp, X=(0.23+0.02*(harvest-1)*10+(evt?(evt[0].includes('boom')?0.03:evt[0].includes('Financial')?-0.04:0):0))*S.Yp*debtDrag*(1-Math.max(0,S.infl-0.03)*7);
+  const D=(Cc+Ic)*S.Y+G+X;
+  S.Y=clamp(S.Y+0.5*(D-S.Y),0.3*S.Yp,1.1*S.Yp);
+  S.Yp*=1+0.005+0.06*(Ic-0.10);
+  const gap=clamp((S.Y-S.Yp)/S.Yp,-0.3,0.3);
+  // inflation: expectations + demand pull + cost push (min wage) + food prices
+  const costpush=(e.minwage-100)/100*0.02*(1-B.wageStick*0.5);
+  S.infl=clamp(0.5*S.infl+0.5*(0.02+0.03*(B.infExp-0.4))+0.25*gap+costpush+(1-harvest)*0.03,-0.03,0.4);
+  S.unemp=clamp(5-gap*40+Math.max(0,e.minwage-100)*0.1,2,25);
+  S.Pl*=1+S.infl/4;
+  // public debt
+  const deficit=G+S.debt*(0.02+e.rate/100)/4*4-S.Y*e.tax/100*0.9;
+  S.debt=Math.max(0,S.debt+deficit*0.25);
+  // bank health: stress in slumps, risk-taking and panics; slow recovery
+  const stress=Math.max(0,-gap)*0.6*B.bankRisk+(evt&&evt[0].includes('Financial')?0.08:0)+(S.debt/S.Y>1.5?0.01:0);
+  S.bank=clamp(S.bank-stress*(0.5+rng())+0.02,0.2,1);
+  S.hist.push({q:S.hist.length,real:S.Y,nom:S.Y*S.Pl});
+  S.vis={harvest,inv:Ic,evt:evt?evt[0]:null};
+ }
+ S.year++;
+ const last=S.hist[S.hist.length-1];
+ say(`Year ${S.year}: real GDP ${last.real.toFixed(1)}, inflation ${(S.infl*100).toFixed(1)}%, unemployment ${S.unemp.toFixed(1)}%, bank health ${(S.bank*100).toFixed(0)}%`,last.real>S.hist[S.hist.length-5].real?'good':'bad');
+ if(S.bank<0.5)say('Warning: banking system fragile – credit crunch.','bad');
+ if(S.year>=5)finish();
+ render();
+}
+function finish(){
+ S.done=true;$('go').disabled=true;
+ const real=S.hist[S.hist.length-1].real,g=(Math.pow(real/100,1/5)-1)*100;
+ const rank=g>4?'🏆 Economic Wizard':g>2.5?'🥇 Chief Advisor':g>1?'🥈 Solid Hand':g>0?'🥉 Survivor':'💥 Dismissed';
+ $('final').innerHTML=`<h2 style="margin-top:12px">Final Score</h2><div style="font-size:28px">${(real).toFixed(1)} <span class="small">real GDP index (start 100)</span></div><div>Avg real growth: <b>${g.toFixed(2)}% / yr</b> — ${rank}</div>`;
+}
+function render(){
+ $('status').textContent=`Year ${Math.min(S.year+1,5)}/5`;
+ const v=S.hist[S.hist.length-1];
+ $('tbl').innerHTML=`<tr><th>Indicator</th><th>Now</th></tr>
+ <tr><td>Real GDP</td><td>${v.real.toFixed(1)}</td></tr><tr><td>Inflation</td><td>${(S.infl*100).toFixed(1)}%</td></tr>
+ <tr><td>Unemployment</td><td>${S.unemp.toFixed(1)}%</td></tr><tr><td>Govt debt / GDP</td><td>${(S.debt/S.Y*100).toFixed(0)}%</td></tr>
+ <tr><td>Bank health</td><td>${(S.bank*100).toFixed(0)}%</td></tr>`;
+ const c=$('cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ const ys=S.hist.map(h=>h.real),lo=Math.min(90,...ys)-2,hi=Math.max(110,...ys)+2;
+ x.strokeStyle='#2a3547';x.fillStyle='#9aa4b2';x.font='11px sans-serif';
+ for(let i=0;i<=4;i++){const y=10+i*(c.height-30)/4;x.beginPath();x.moveTo(35,y);x.lineTo(c.width-5,y);x.stroke();x.fillText((hi-(hi-lo)*i/4).toFixed(0),2,y+4)}
+ x.strokeStyle='#34d399';x.lineWidth=2;x.beginPath();
+ ys.forEach((y,i)=>{const px=35+i*(c.width-45)/20,py=10+(hi-y)/(hi-lo)*(c.height-30);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ x.fillStyle='#9aa4b2';for(let y=0;y<=5;y++)x.fillText('Y'+y,35+y*4*(c.width-45)/20-6,c.height-6);
+}
+
+function stick(x,y,s,col,mood,label,arms){const g=document.getElementById("scene").getContext('2d');g.strokeStyle=col;g.lineWidth=3;g.fillStyle='#0f1419';
+ g.beginPath();g.arc(x,y-s*2.2,s*.55,0,7);g.fill();g.stroke();
+ g.beginPath();g.moveTo(x,y-s*1.65);g.lineTo(x,y-s*.7);g.moveTo(x,y-s*.7);g.lineTo(x-s*.5,y);g.moveTo(x,y-s*.7);g.lineTo(x+s*.5,y);
+ const a=arms||0;g.moveTo(x-s*.7,y-s*(1.2-a));g.lineTo(x,y-s*1.4);g.lineTo(x+s*.7,y-s*(1.2-a));g.stroke();
+ g.lineWidth=2;g.beginPath();g.arc(x,y-s*2.15+(mood<0?s*.28:0),s*.28,mood<0?Math.PI*1.1:0.1*Math.PI,mood<0?Math.PI*1.9:0.9*Math.PI);g.stroke();
+ g.fillStyle=col;g.fillRect(x-s*.2,y-s*2.4,2,2);g.fillRect(x+s*.2,y-s*2.4,2,2);
+ if(label){g.fillStyle='#9aa4b2';g.font='11px sans-serif';g.textAlign='center';g.fillText(label,x,y+14)}}
+function drawScene(){const c=document.getElementById("scene"),g=c.getContext('2d'),W=c.width,H=c.height;
+ const mood=S.unemp>8||S.infl>0.08?-1:1;
+ const sky=S.vis&&S.vis.evt&&S.vis.evt.includes('Drought')?'#3a2f1a':S.infl>0.08?'#3a1f1f':'#16233a';
+ g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#1d3a24';g.fillRect(0,200,W,60);
+ // government (left): president + 3 advisors
+ g.fillStyle='#2a3547';g.fillRect(20,150,230,50);g.fillStyle='#8ab4f8';g.font='bold 12px sans-serif';g.textAlign='left';g.fillText('🏛 THE CABINET',30,168);
+ stick(60,200,18,'#facc15',mood,'President',1);
+ stick(120,200,14,'#34d399',mood,'YOU (A)',1);stick(170,200,14,'#9aa4b2',mood,'B hawk');stick(220,200,14,'#9aa4b2',mood,'C dove');
+ // farm
+ const h=S.vis?S.vis.harvest:1;g.fillStyle='#a16207';g.fillRect(290,170,130,30);
+ for(let i=0;i<9;i++){g.strokeStyle=h<0.95?'#a16207':'#65a30d';g.lineWidth=3;g.beginPath();g.moveTo(298+i*14,200);g.lineTo(298+i*14,200-8-Math.max(0,h-0.8)*70);g.stroke()}
+ stick(440,200,12,'#a3e635',h<.95?-1:1,'Farmers');
+ // factory + smoke
+ const inv=S.vis?S.vis.inv:.12;g.fillStyle='#475569';g.fillRect(520,140,90,60);g.fillRect(530,115,14,25);g.fillRect(575,120,14,20);
+ g.fillStyle='rgba(200,200,200,.5)';for(let i=0;i<Math.round(inv*40);i++){g.beginPath();g.arc(537+Math.sin(i+T/20)*6,110-i*7,5+i*.4,0,7);g.fill()}
+ stick(640,200,12,'#fb923c',mood,'Industrialists');
+ // bank
+ const bk=S.bank,bc=bk>.7?'#34d399':bk>.45?'#fbbf24':'#f87171';
+ g.fillStyle=bc;g.beginPath();g.moveTo(700,140);g.lineTo(770,115);g.lineTo(840,140);g.fill();g.fillStyle='#cbd5e1';
+ for(let i=0;i<4;i++)g.fillRect(708+i*22,140,10,60);g.fillRect(700,198,140,4);g.fillStyle='#0f1419';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('$',770,135);
+ stick(870,200,12,'#60a5fa',bk<.5?-1:1,'Banks');
+ // shop
+ g.fillStyle='#7c3aed';g.fillRect(910,150,70,50);g.fillStyle='#f472b6';g.fillRect(905,140,80,12);
+ stick(950,200,11,'#f472b6',mood,'Shops');
+ // workers: 10 stickmen, jobless shown grey
+ const jobless=Math.round(S.unemp/25*10+ (S.unemp>5?1:0));
+ for(let i=0;i<10;i++)stick(300+i*40,246,8,i<10-jobless?'#e5e7eb':'#6b7280',i<10-jobless?1:-1,null,(Math.sin(T/10+i)+1)/2);
+ g.fillStyle='#9aa4b2';g.font='11px sans-serif';g.textAlign='left';g.fillText('Workers (grey = unemployed)',700,252);
+ if(S.vis&&S.vis.evt){g.fillStyle='#fbbf24';g.font='bold 14px sans-serif';g.fillText('⚠ '+S.vis.evt,300,30)}
+ g.fillStyle='#e6e6e6';g.font='bold 14px sans-serif';g.fillText(`Year ${Math.min(S.year+1,5)}/5   GDP ${S.hist[S.hist.length-1].real.toFixed(1)}   Inflation ${(S.infl*100).toFixed(1)}%   Unemployment ${S.unemp.toFixed(1)}%`,20,24);
+}
+let T=0;setInterval(()=>{T++;if(S)drawScene()},80);
+$('go').onclick=()=>{if(!S.done)simYear()};
+$('reset').onclick=newGame;
+newGame();
+</script></body></html>
