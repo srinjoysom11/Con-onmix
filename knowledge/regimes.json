@@ -1,0 +1,781 @@
+{
+ "_readme": "Parameter priors and shock distributions for the Monte Carlo engine. priors are [min, mode, max] triangular distributions sampled ONCE per simulated world (parameter uncertainty); shocks are drawn every quarter (aleatory uncertainty). Provenance per parameter is in 'basis'. EVERYTHING here is a calibrated plausibility range, not an econometric estimate. grade: A range anchored in a source checked this session, B recalled literature, C assumption.",
+ "common": {
+  "alpha_cap_share": {
+   "p": [
+    0.3,
+    0.35,
+    0.4
+   ],
+   "grade": "A",
+   "basis": "MRW 1992 capital share about 1/3"
+  },
+  "depr": {
+   "p": [
+    0.04,
+    0.05,
+    0.07
+   ],
+   "grade": "C",
+   "basis": "annual"
+  }
+ },
+ "regimes": {
+  "CAP": {
+   "label": "Market capitalism (rich-country style)",
+   "horizon_years": 30,
+   "t0_note": "stylised modern advanced economy",
+   "init": {
+    "K_over_Y": 3.0,
+    "debt": 0.6,
+    "bank": 0.9,
+    "pi": 2.0,
+    "L_growth": [
+     0.003,
+     0.007,
+     0.011
+    ]
+   },
+   "priors": {
+    "sigma": {
+     "p": [
+      0.4,
+      0.7,
+      1.0
+     ],
+     "grade": "C"
+    },
+    "gA": {
+     "p": [
+      0.008,
+      0.013,
+      0.018
+     ],
+     "grade": "C",
+     "basis": "TFP growth per year"
+    },
+    "s": {
+     "p": [
+      0.17,
+      0.21,
+      0.25
+     ],
+     "grade": "C"
+    },
+    "rho": {
+     "p": [
+      0.55,
+      0.75,
+      0.9
+     ],
+     "grade": "C",
+     "basis": "gap persistence per quarter"
+    },
+    "a_r": {
+     "p": [
+      0.08,
+      0.2,
+      0.4
+     ],
+     "grade": "C",
+     "basis": "gap response to real rate gap (pp per pp)"
+    },
+    "mu": {
+     "p": [
+      0.3,
+      0.7,
+      1.3
+     ],
+     "grade": "A",
+     "basis": "fiscal multiplier range 0.4-1.5+, state dependent (Blanchard-Leigh, Ramey)"
+    },
+    "kappa": {
+     "p": [
+      0.02,
+      0.06,
+      0.14
+     ],
+     "grade": "A",
+     "basis": "Phillips slope small and unstable (Furlanetto-Lepetit)"
+    },
+    "omega": {
+     "p": [
+      0.4,
+      0.65,
+      0.85
+     ],
+     "grade": "B"
+    },
+    "okun_b": {
+     "p": [
+      0.3,
+      0.45,
+      0.6
+     ],
+     "grade": "A",
+     "basis": "Ball-Leigh-Loungani; Okun 1962"
+    },
+    "xi": {
+     "p": [
+      0.4,
+      1.2,
+      2.5
+     ],
+     "grade": "C",
+     "basis": "credit-crunch strength"
+    },
+    "acc": {
+     "p": [
+      0.0,
+      1.0,
+      2.5
+     ],
+     "grade": "A",
+     "basis": "financial-accelerator slope; zero means none (BGG)"
+    },
+    "panic_h0": {
+     "p": [
+      0.004,
+      0.008,
+      0.015
+     ],
+     "grade": "C",
+     "basis": "baseline annual hazard of financial panic"
+    },
+    "panic_h1": {
+     "p": [
+      0.03,
+      0.08,
+      0.15
+     ],
+     "grade": "C",
+     "basis": "hazard per unit bank fragility"
+    },
+    "panic_h3": {
+     "p": [
+      0.02,
+      0.04,
+      0.08
+     ],
+     "grade": "C",
+     "basis": "hazard from credit boom (mean positive gap)"
+    }
+   },
+   "fixed": {
+    "plan_weight": 0.0,
+    "agri_share": 0.02,
+    "price_ctrl": 0.0,
+    "fin_weight": 1.0,
+    "u_star": 5.5,
+    "pi_star": 2.0,
+    "r_star": 1.5,
+    "energy_importer": 1.0,
+    "p_drought_year": 0.08,
+    "drought_hit": 0.1,
+    "p_energy_year": 0.12,
+    "energy_mean_pp": 2.5,
+    "tfp_sd": 0.004,
+    "demand_sd": 1.0,
+    "pi_sd": 0.35,
+    "policy_sd": 0.2,
+    "campaign_p_year": 0.0,
+    "bank_recovery": 0.08
+   }
+  },
+  "SOC": {
+   "label": "Social-democratic / market socialist (large state, soft budgets in part)",
+   "horizon_years": 30,
+   "init": {
+    "K_over_Y": 3.0,
+    "debt": 0.5,
+    "bank": 0.9,
+    "pi": 3.0,
+    "L_growth": [
+     0.002,
+     0.006,
+     0.01
+    ]
+   },
+   "priors": {
+    "sigma": {
+     "p": [
+      0.4,
+      0.7,
+      1.0
+     ],
+     "grade": "C"
+    },
+    "gA": {
+     "p": [
+      0.008,
+      0.013,
+      0.018
+     ],
+     "grade": "C"
+    },
+    "s": {
+     "p": [
+      0.18,
+      0.22,
+      0.27
+     ],
+     "grade": "C"
+    },
+    "rho": {
+     "p": [
+      0.55,
+      0.75,
+      0.9
+     ],
+     "grade": "C"
+    },
+    "a_r": {
+     "p": [
+      0.05,
+      0.15,
+      0.35
+     ],
+     "grade": "C"
+    },
+    "mu": {
+     "p": [
+      0.4,
+      0.8,
+      1.4
+     ],
+     "grade": "A"
+    },
+    "kappa": {
+     "p": [
+      0.02,
+      0.07,
+      0.16
+     ],
+     "grade": "A"
+    },
+    "omega": {
+     "p": [
+      0.45,
+      0.7,
+      0.9
+     ],
+     "grade": "B"
+    },
+    "okun_b": {
+     "p": [
+      0.3,
+      0.5,
+      0.8
+     ],
+     "grade": "A"
+    },
+    "xi": {
+     "p": [
+      0.4,
+      1.2,
+      2.5
+     ],
+     "grade": "C"
+    },
+    "acc": {
+     "p": [
+      0.0,
+      1.0,
+      2.5
+     ],
+     "grade": "A"
+    },
+    "panic_h0": {
+     "p": [
+      0.004,
+      0.008,
+      0.015
+     ],
+     "grade": "C"
+    },
+    "panic_h1": {
+     "p": [
+      0.03,
+      0.08,
+      0.15
+     ],
+     "grade": "C"
+    },
+    "panic_h3": {
+     "p": [
+      0.02,
+      0.04,
+      0.08
+     ],
+     "grade": "C"
+    },
+    "soft_q": {
+     "p": [
+      0.1,
+      0.3,
+      0.6
+     ],
+     "grade": "C",
+     "basis": "bailout probability"
+    }
+   },
+   "fixed": {
+    "plan_weight": 0.1,
+    "agri_share": 0.03,
+    "price_ctrl": 0.1,
+    "fin_weight": 0.8,
+    "u_star": 6.0,
+    "pi_star": 2.0,
+    "r_star": 1.5,
+    "energy_importer": 1.0,
+    "p_drought_year": 0.08,
+    "drought_hit": 0.1,
+    "p_energy_year": 0.12,
+    "energy_mean_pp": 2.5,
+    "tfp_sd": 0.004,
+    "demand_sd": 1.0,
+    "pi_sd": 0.4,
+    "policy_sd": 0.25,
+    "campaign_p_year": 0.0,
+    "bank_recovery": 0.08
+   }
+  },
+  "SOV": {
+   "label": "Soviet-type central planning (1950-1985 style)",
+   "horizon_years": 35,
+   "init": {
+    "K_over_Y": 1.6,
+    "debt": 0.0,
+    "bank": 1.0,
+    "pi": 0.0,
+    "L_growth": [
+     0.007,
+     0.012,
+     0.016
+    ]
+   },
+   "priors": {
+    "sigma": {
+     "p": [
+      0.25,
+      0.4,
+      0.6
+     ],
+     "grade": "A",
+     "basis": "low elasticity of substitution (Easterly-Fischer); numeric range is an assumption"
+    },
+    "gA": {
+     "p": [
+      0.006,
+      0.011,
+      0.016
+     ],
+     "grade": "A",
+     "basis": "roughly constant TFP growth (Easterly-Fischer)"
+    },
+    "s0": {
+     "p": [
+      0.2,
+      0.24,
+      0.28
+     ],
+     "grade": "A",
+     "basis": "investment rate pushed steadily upward (Allen)"
+    },
+    "s1": {
+     "p": [
+      0.3,
+      0.34,
+      0.38
+     ],
+     "grade": "A"
+    },
+    "ctrl": {
+     "p": [
+      0.7,
+      0.9,
+      1.0
+     ],
+     "grade": "B",
+     "basis": "share of price pressure suppressed by controls"
+    },
+    "soft_q": {
+     "p": [
+      0.4,
+      0.7,
+      0.95
+     ],
+     "grade": "C"
+    },
+    "hunger": {
+     "p": [
+      0.2,
+      0.4,
+      0.7
+     ],
+     "grade": "C"
+    },
+    "eff_loss": {
+     "p": [
+      1.0,
+      2.5,
+      6.0
+     ],
+     "grade": "C",
+     "basis": "pp of output lost per unit of shortage index"
+    },
+    "drift": {
+     "p": [
+      0.0,
+      0.004,
+      0.01
+     ],
+     "grade": "C",
+     "basis": "annual rise of shortage pressure from information burden of growing complexity"
+    },
+    "realloc_boost": {
+     "p": [
+      0.01,
+      0.02,
+      0.03
+     ],
+     "grade": "A",
+     "basis": "farm-to-factory labour reallocation; growth slowed once surplus labour was exhausted (Allen 2003)"
+    }
+   },
+   "fixed": {
+    "plan_weight": 0.9,
+    "agri_share": 0.25,
+    "price_ctrl": 0.9,
+    "fin_weight": 0.0,
+    "u_star": 0.0,
+    "pi_star": 0.0,
+    "r_star": 0.0,
+    "energy_importer": 0.0,
+    "p_drought_year": 0.12,
+    "drought_hit": 0.12,
+    "p_energy_year": 0.05,
+    "energy_mean_pp": 1.0,
+    "tfp_sd": 0.006,
+    "demand_sd": 0.3,
+    "pi_sd": 0.2,
+    "policy_sd": 0.0,
+    "campaign_p_year": 0.03,
+    "campaign_len_q": 12,
+    "bank_recovery": 0.0
+   }
+  },
+  "CHN": {
+   "label": "Reform-era China (1978-2010 style, gradual reform)",
+   "horizon_years": 30,
+   "init": {
+    "K_over_Y": 1.8,
+    "debt": 0.2,
+    "bank": 0.9,
+    "pi": 3.0,
+    "L_growth": [
+     0.008,
+     0.013,
+     0.018
+    ]
+   },
+   "priors": {
+    "sigma": {
+     "p": [
+      0.5,
+      0.8,
+      1.0
+     ],
+     "grade": "C"
+    },
+    "gA": {
+     "p": [
+      0.008,
+      0.014,
+      0.022
+     ],
+     "grade": "C"
+    },
+    "s0": {
+     "p": [
+      0.28,
+      0.32,
+      0.36
+     ],
+     "grade": "B"
+    },
+    "s1": {
+     "p": [
+      0.36,
+      0.42,
+      0.48
+     ],
+     "grade": "B"
+    },
+    "hk_gain": {
+     "p": [
+      0.2,
+      0.35,
+      0.45
+     ],
+     "grade": "A",
+     "basis": "manufacturing TFP gain from reducing misallocation 25-45% (Hsieh-Klenow versions)"
+    },
+    "reform_speed": {
+     "p": [
+      0.04,
+      0.08,
+      0.15
+     ],
+     "grade": "C",
+     "basis": "annual speed at which misallocation closes"
+    },
+    "realloc_boost": {
+     "p": [
+      0.01,
+      0.02,
+      0.03
+     ],
+     "grade": "A",
+     "basis": "Young 2003: reallocation explains much of measured non-agricultural gains"
+    },
+    "rho": {
+     "p": [
+      0.55,
+      0.75,
+      0.9
+     ],
+     "grade": "C"
+    },
+    "a_r": {
+     "p": [
+      0.03,
+      0.1,
+      0.25
+     ],
+     "grade": "C"
+    },
+    "mu": {
+     "p": [
+      0.4,
+      0.9,
+      1.5
+     ],
+     "grade": "B"
+    },
+    "kappa": {
+     "p": [
+      0.02,
+      0.06,
+      0.14
+     ],
+     "grade": "B"
+    },
+    "omega": {
+     "p": [
+      0.4,
+      0.65,
+      0.85
+     ],
+     "grade": "B"
+    },
+    "okun_b": {
+     "p": [
+      0.05,
+      0.2,
+      0.4
+     ],
+     "grade": "A",
+     "basis": "Okun weak in developing economies"
+    },
+    "xi": {
+     "p": [
+      0.3,
+      0.8,
+      2.0
+     ],
+     "grade": "C"
+    },
+    "acc": {
+     "p": [
+      0.0,
+      1.0,
+      2.5
+     ],
+     "grade": "A"
+    },
+    "panic_h0": {
+     "p": [
+      0.005,
+      0.012,
+      0.03
+     ],
+     "grade": "C"
+    },
+    "panic_h1": {
+     "p": [
+      0.04,
+      0.1,
+      0.2
+     ],
+     "grade": "C"
+    },
+    "panic_h3": {
+     "p": [
+      0.02,
+      0.05,
+      0.1
+     ],
+     "grade": "C"
+    },
+    "local_debt_rate": {
+     "p": [
+      0.0,
+      0.01,
+      0.025
+     ],
+     "grade": "C",
+     "basis": "annual local-government debt build-up per unit local competition"
+    }
+   },
+   "fixed": {
+    "plan_weight": 0.3,
+    "agri_share": 0.28,
+    "price_ctrl": 0.2,
+    "fin_weight": 0.3,
+    "u_star": 4.0,
+    "pi_star": 3.0,
+    "r_star": 2.0,
+    "energy_importer": 1.0,
+    "p_drought_year": 0.1,
+    "drought_hit": 0.1,
+    "p_energy_year": 0.1,
+    "energy_mean_pp": 2.0,
+    "tfp_sd": 0.005,
+    "demand_sd": 0.8,
+    "pi_sd": 0.5,
+    "policy_sd": 0.3,
+    "campaign_p_year": 0.0,
+    "bank_recovery": 0.06
+   }
+  },
+  "CHN_MAO": {
+   "label": "Maoist China 1950-1978 (central planning, mass campaigns)",
+   "horizon_years": 28,
+   "init": {
+    "K_over_Y": 1.2,
+    "debt": 0.0,
+    "bank": 1.0,
+    "pi": 0.0,
+    "L_growth": [
+     0.012,
+     0.018,
+     0.022
+    ]
+   },
+   "priors": {
+    "sigma": {
+     "p": [
+      0.25,
+      0.45,
+      0.7
+     ],
+     "grade": "C"
+    },
+    "gA": {
+     "p": [
+      0.0,
+      0.006,
+      0.012
+     ],
+     "grade": "C"
+    },
+    "s0": {
+     "p": [
+      0.15,
+      0.2,
+      0.25
+     ],
+     "grade": "B"
+    },
+    "s1": {
+     "p": [
+      0.25,
+      0.3,
+      0.35
+     ],
+     "grade": "B"
+    },
+    "ctrl": {
+     "p": [
+      0.8,
+      0.95,
+      1.0
+     ],
+     "grade": "B"
+    },
+    "soft_q": {
+     "p": [
+      0.4,
+      0.7,
+      0.95
+     ],
+     "grade": "C"
+    },
+    "hunger": {
+     "p": [
+      0.2,
+      0.4,
+      0.7
+     ],
+     "grade": "C"
+    },
+    "eff_loss": {
+     "p": [
+      1.0,
+      2.5,
+      6.0
+     ],
+     "grade": "C"
+    },
+    "drift": {
+     "p": [
+      0.0,
+      0.004,
+      0.01
+     ],
+     "grade": "C"
+    },
+    "realloc_boost": {
+     "p": [
+      0.004,
+      0.01,
+      0.02
+     ],
+     "grade": "B"
+    }
+   },
+   "fixed": {
+    "plan_weight": 0.9,
+    "agri_share": 0.45,
+    "price_ctrl": 0.95,
+    "fin_weight": 0.0,
+    "u_star": 0.0,
+    "pi_star": 0.0,
+    "r_star": 0.0,
+    "energy_importer": 0.0,
+    "p_drought_year": 0.15,
+    "drought_hit": 0.12,
+    "p_energy_year": 0.0,
+    "energy_mean_pp": 0.0,
+    "tfp_sd": 0.008,
+    "demand_sd": 0.4,
+    "pi_sd": 0.2,
+    "policy_sd": 0.0,
+    "campaign_p_year": 0.08,
+    "campaign_len_q": 12,
+    "bank_recovery": 0.0
+   }
+  }
+ }
+}

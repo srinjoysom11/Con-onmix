@@ -1,0 +1,172 @@
+# from|to|sign|lag_quarters|strength(0-1, relative gain; mostly assumption)|systems(ALL or CAP,SOC,SOV,CHN)|sources|grade(A=checked this session,B=standard literature recalled,C=assumption)|mechanism
+# ---------- monetary and financial channel (market economies) ----------
+policy_rate|real_rate|+|0|0.9|CAP,SOC,CHN|taylor_1993|B|Nominal rate minus expected inflation; expectations sticky so nominal moves pass through
+inflation_expect|real_rate|-|0|0.6|CAP,SOC,CHN|taylor_1993|B|Higher expected inflation lowers the real rate for a given nominal rate
+real_rate|investment|-|2|0.6|CAP,SOC,CHN|hicks_1937,bgg_1999|B|User cost of capital; empirical interest-sensitivity of investment is uncertain
+real_rate|consumption|-|2|0.2|CAP,SOC|hall_1988|B|Intertemporal substitution is weak
+real_rate|exchange_rate|+|0|0.4|CAP,SOC|mundell_1963|B|Higher domestic rates attract capital and appreciate currency
+exchange_rate|exports|-|2|0.4|CAP,SOC,CHN|mundell_1963|B|Stronger currency makes exports dearer
+exchange_rate|imports|+|2|0.4|CAP,SOC,CHN|mundell_1963|B|Stronger currency makes imports cheaper
+exports|aggregate_demand|+|0|0.3|ALL|keynes_1936|B|Net exports are a component of demand
+imports|aggregate_demand|-|0|0.3|ALL|keynes_1936|B|Leakage of demand abroad
+policy_rate|credit_supply|-|1|0.5|CAP,SOC,CHN|bernanke_blinder_1988|B|Bank lending channel
+reserve_req|credit_supply|-|0|0.5|CAP,SOC,CHN|assumption|C|Textbook money-multiplier channel; weak in modern systems with interest-on-reserves
+credit_supply|investment|+|1|0.5|CAP,SOC,CHN|kiyotaki_moore_1997|B|Firms are credit constrained
+credit_supply|consumption|+|1|0.25|CAP,SOC|kiyotaki_moore_1997|B|Household borrowing for durables and housing
+credit_supply|asset_prices|+|1|0.4|CAP,SOC,CHN|kiyotaki_moore_1997|B|Cheap credit bids up asset prices
+policy_rate|asset_prices|-|1|0.4|CAP,SOC,CHN|assumption|C|Discounting of future payoffs
+asset_prices|firm_net_worth|+|0|0.6|CAP,SOC,CHN|bgg_1999|B|Collateral values
+firm_net_worth|ext_finance_premium|-|0|0.7|CAP,SOC,CHN|bgg_1999|A|Premium on external funds falls as net worth rises (slope parameter governs accelerator)
+ext_finance_premium|investment|-|1|0.6|CAP,SOC,CHN|bgg_1999|A|Higher premium raises cost of external finance
+bank_health|credit_supply|+|0|0.6|CAP,SOC,CHN|diamond_dybvig_1983,kiyotaki_moore_1997|B|Impaired banks lend less (credit crunch)
+real_gdp|bank_health|+|1|0.4|CAP,SOC,CHN|bgg_1999|B|Slumps raise loan losses
+unemployment|bank_health|-|1|0.3|CAP,SOC|assumption|C|Household loan defaults rise with unemployment
+financial_panic|bank_health|-|0|0.9|CAP,SOC,CHN|diamond_dybvig_1983,friedman_schwartz_1963|B|Panic and runs destroy bank capital
+financial_panic|confidence|-|0|0.8|CAP,SOC,CHN|keynes_1936|B|Animal spirits collapse
+bank_health|bank_run_risk|-|0|0.7|CAP,SOC,CHN|diamond_dybvig_1983|B|Weak banks invite self-fulfilling runs
+bank_run_risk|bank_health|-|1|0.5|CAP,SOC,CHN|diamond_dybvig_1983|B|Runs further deplete banks (reinforcing loop)
+confidence|consumption|+|0|0.3|ALL|keynes_1936|B|Precautionary saving rises when confidence falls
+confidence|investment|+|0|0.5|ALL|keynes_1936|B|Animal spirits drive investment
+# ---------- demand, output, labour ----------
+govt_spend|aggregate_demand|+|0|0.7|CAP,SOC,CHN|blanchard_leigh_2013,ramey_2019|A|Direct demand; multiplier prior roughly 0.5-1.5 and state dependent
+tax_rate|disposable_income|-|0|0.6|ALL|keynes_1936|B|Taxes reduce spendable income
+disposable_income|consumption|+|0|0.75|ALL|keynes_1936|B|Marginal propensity to consume
+consumption|aggregate_demand|+|0|0.8|ALL|keynes_1936|B|Component of demand
+investment|aggregate_demand|+|0|0.6|ALL|keynes_1936,samuelson_1939|B|Component of demand; accelerator feeds back from output
+aggregate_demand|real_gdp|+|0|0.9|CAP,SOC,CHN|keynes_1936|B|Short-run output determined by demand when there is slack
+real_gdp|output_gap|+|0|0.9|ALL|ball_leigh_loungani_2013|B|Gap = output relative to potential
+potential_gdp|output_gap|-|0|0.9|ALL|solow_1956|B|Gap = output relative to potential
+real_gdp|investment|+|1|0.4|CAP,SOC,CHN|samuelson_1939|B|Accelerator: investment follows growth of demand
+output_gap|unemployment|-|0|0.6|CAP,SOC|ball_leigh_loungani_2013|A|Okun: coefficient about -0.3 to -0.6 in advanced economies; near zero in developing
+output_gap|employment|+|0|0.6|CAP,SOC|ball_leigh_loungani_2013|A|Mirror of Okun relation
+unemployment|wage|-|1|0.4|CAP,SOC|furlanetto_lepetit_2024|B|Wage Phillips curve; slack restrains wage growth
+min_wage|wage|+|0|0.5|CAP,SOC,CHN|card_krueger_1994|B|Raises wage floor
+min_wage|employment|-|1|0.15|CAP,SOC|card_krueger_1994|B|Disemployment effect small and contested
+min_wage|consumption|+|1|0.15|CAP,SOC|assumption|C|Higher low-wage income is spent quickly
+min_wage|unit_labor_cost|+|1|0.3|CAP,SOC,CHN|assumption|C|Firms face higher labour costs
+wage|unit_labor_cost|+|0|0.7|ALL|assumption|B|Labour cost per unit of output
+unit_labor_cost|inflation|+|1|0.4|CAP,SOC,CHN|furlanetto_lepetit_2024|B|Cost-push pass-through
+output_gap|inflation|+|1|0.3|CAP,SOC,CHN|furlanetto_lepetit_2024,calvo_1983|A|Phillips curve slope kappa; small and unstable
+inflation_expect|inflation|+|0|0.6|CAP,SOC,CHN|calvo_1983|B|Expectations anchor price setting
+inflation|inflation_expect|+|2|0.5|CAP,SOC,CHN|calvo_1983|B|Adaptive component of expectations
+inflation|exchange_rate|-|1|0.3|CAP,SOC|mundell_1963|B|Relative purchasing power
+inflation|exports|-|2|0.2|CAP,SOC,CHN|mundell_1963|B|Loss of competitiveness
+inflation|consumption|-|0|0.2|CAP,SOC|assumption|C|Real income squeeze
+# ---------- growth core ----------
+investment|capital_stock|+|4|0.6|ALL|solow_1956|B|Capital accumulation
+capital_stock|potential_gdp|+|8|0.5|ALL|solow_1956,mrw_1992|A|Capital share about 1/3 in MRW
+tfp|potential_gdp|+|4|0.6|ALL|solow_1956,mrw_1992|B|Productivity raises capacity
+capital_stock|marginal_product_capital|-|8|0.6|ALL|solow_1956,easterly_fischer_1995|A|Diminishing returns
+marginal_product_capital|potential_gdp|+|4|0.4|ALL|easterly_fischer_1995|A|Growth driven by return on new capital
+marginal_product_capital|investment|+|2|0.3|CAP,SOC,CHN|solow_1956|B|Returns attract capital in markets
+# ---------- fiscal ----------
+govt_spend|deficit|+|0|0.8|ALL|assumption|B|Accounting
+tax_rate|tax_revenue|+|0|0.6|ALL|assumption|B|Static revenue effect; Laffer region may reverse sign at high rates
+real_gdp|tax_revenue|+|0|0.6|ALL|assumption|B|Base grows
+tax_revenue|deficit|-|0|0.8|ALL|assumption|B|Accounting
+policy_rate|deficit|+|4|0.3|CAP,SOC|assumption|B|Debt service costs rise with rates
+deficit|govt_debt|+|0|0.8|ALL|assumption|B|Accounting
+govt_debt|sovereign_risk|+|2|0.5|CAP,SOC,CHN|reinhart_rogoff_2010|B|Debt threshold is contested; use soft, nonlinear risk premium
+sovereign_risk|ext_finance_premium|+|1|0.5|CAP,SOC,CHN|bgg_1999|B|Sovereign-bank nexus raises private funding costs
+sovereign_risk|confidence|-|1|0.4|CAP,SOC,CHN|assumption|C|Fiscal fear
+deficit|money_supply|+|2|0.4|SOC,SOV,CHN|dornbusch_edwards_1991|B|Monetisation when debt markets are thin
+money_supply|inflation|+|4|0.6|ALL|friedman_schwartz_1963|B|Long and variable lag
+money_supply|aggregate_demand|+|1|0.3|CAP,SOC,CHN|friedman_schwartz_1963|B|Liquidity effect
+policy_rate|money_supply|-|1|0.4|CAP,SOC|taylor_1993|B|Liquidity preference
+# ---------- energy, farm and food (sector chain, all systems) ----------
+energy_price|inflation|+|0|0.3|CAP,SOC,CHN|weber_peri|A|Direct and input-output cost pass-through
+energy_price|transport_cost|+|0|0.6|ALL|nber_w31218|A|Fuel in logistics
+transport_cost|food_cpi|+|1|0.3|ALL|nber_w31218|A|Network pass-through
+energy_price|grain_price|+|1|0.3|CAP,CHN|assumption|B|Fertiliser and biofuel linkages
+energy_price|unit_labor_cost|+|1|0.2|CAP,SOC,CHN|weber_peri|B|Production cost
+harvest|grain_price|-|0|0.7|ALL|nerlove_1958|A|Supply shock; short-run demand inelastic
+grain_price|feed_price|+|0|0.8|ALL|nerlove_1958|B|Feed is mostly grain
+harvest|food_cpi|-|0|0.5|ALL|nerlove_1958|B|Food supply
+harvest|exports|+|1|0.2|CAP,CHN|assumption|C|Surplus is exported
+drought|harvest|-|0|0.8|ALL|nerlove_1958|B|Weather shock
+commodity_boom|exports|+|0|0.5|CAP,SOC,SOV,CHN|assumption|C|Higher export prices
+commodity_boom|exchange_rate|+|1|0.3|CAP,SOC|mundell_1963|B|Terms-of-trade appreciation
+commodity_boom|energy_price|+|0|0.3|ALL|assumption|C|Commodity prices co-move
+farm_subsidy|farm_income|+|0|0.7|CAP,SOC,CHN|assumption|B|Transfer
+farm_income|harvest|+|4|0.2|CAP,SOC,CHN|nerlove_1958,askari_cummings_1976|A|Low aggregate supply response: long-run elasticity can be 0.05 or near zero
+farm_income|rural_demand|+|0|0.5|ALL|assumption|B|Spending
+rural_demand|aggregate_demand|+|0|0.2|ALL|assumption|B|Component
+food_cpi|inflation|+|0|0.3|ALL|weber_peri|B|Food share of consumer basket
+food_cpi|inflation_expect|+|1|0.2|CAP,SOC,CHN|assumption|C|Salient prices shape expectations
+# ---------- user example: cheese -> milk -> ice cream -> beef -> restaurants (CAP) ----------
+taste_cheese|cheese_demand|+|0|0.9|CAP,SOC,CHN|assumption|B|Preference shock
+cheese_demand|milk_demand|+|0|0.9|CAP,SOC,CHN|leontief_1936|B|Milk is the dominant physical input in cheese (about 10 units of milk per unit of hard cheese - recalled, verify)
+milk_demand|raw_milk_price|+|0|0.6|CAP,SOC,CHN|nerlove_1958|B|Inelastic short-run supply
+raw_milk_price|dairy_herd_size|+|4|0.5|CAP,SOC,CHN|nerlove_1958,ezekiel_1938|B|Farmers expand herds with a lag (heifer retention takes years)
+dairy_herd_size|milk_supply|+|2|0.7|CAP,SOC,CHN|harlow_1960|B|More cows, more milk
+milk_supply|raw_milk_price|-|0|0.6|CAP,SOC,CHN|ezekiel_1938|B|Cobweb: delayed supply response damps the price, may oscillate
+raw_milk_price|cow_culling|-|1|0.4|CAP,SOC,CHN|rosen_1987|B|Profitable milk means cows are kept, not slaughtered
+cow_culling|beef_supply|+|1|0.5|CAP,SOC,CHN|rosen_1987|B|Dairy cull cows contribute a material share of beef supply
+beef_supply|beef_price|-|0|0.6|CAP,SOC,CHN|harlow_1960|B|Demand inelastic in short run
+raw_milk_price|icecream_costs|+|0|0.4|CAP,SOC,CHN|leontief_1936|B|Cream, skim and sweetened milk solids are inputs
+icecream_costs|icecream_output|-|1|0.4|CAP,SOC,CHN|leontief_1936|B|Margin squeeze reduces output
+icecream_output|milk_demand|+|0|0.2|CAP,SOC,CHN|leontief_1936|B|Less ice cream means less milk demand, a damping loop
+feed_price|milk_supply|-|1|0.3|CAP,SOC,CHN|nerlove_1958|B|Feed cost squeezes dairy margins
+feed_price|beef_supply|-|2|0.3|CAP,SOC,CHN|nerlove_1958|B|Feedlot margins
+beef_price|restaurant_costs|+|0|0.4|CAP,SOC,CHN|nber_w31218|A|Ingredient costs
+raw_milk_price|restaurant_costs|+|0|0.2|CAP,SOC,CHN|nber_w31218|A|Dairy ingredients
+restaurant_costs|menu_prices|+|1|0.5|CAP,SOC,CHN|nber_w31218|A|Pass-through with price stickiness
+menu_prices|food_cpi|+|0|0.5|ALL|weber_peri|B|Food away from home in CPI
+# ---------- labour markets and Goodwin cycle ----------
+employment|wage|+|1|0.3|CAP,SOC|goodwin_1967|B|Goodwin: tight labour markets raise wage share
+wage|investment|-|2|0.2|CAP,SOC|goodwin_1967|B|Goodwin: higher wage share squeezes profits and investment
+# ---------- trade ----------
+foreign_demand|export_manufacturing|+|0|0.7|CHN,CAP|autor_2013|B|Export orders
+export_manufacturing|real_gdp|+|1|0.4|CHN|naughton_2007|B|Export-led growth
+export_manufacturing|labor_reallocation|+|1|0.5|CHN|young_2003|B|Factories pull labour off farms
+labor_reallocation|tfp|+|4|0.5|CHN,SOV|young_2003,allen_2003|A|Moving from low- to high-productivity use raises measured productivity
+# ---------- socialist / Soviet-type mechanisms ----------
+plan_targets|heavy_industry_share|+|0|0.7|SOV,CHN|feldman_1928,allen_2003|A|Priority to capital goods sector
+heavy_industry_share|capital_stock|+|4|0.7|SOV,CHN|feldman_1928,allen_2003|A|Fast capital accumulation
+heavy_industry_share|consumer_goods_supply|-|2|0.6|SOV,CHN|feldman_1928,kornai_1980|B|Consumer goods starved of investment
+consumer_goods_supply|shortage|-|0|0.7|SOV,CHN|kornai_1980|B|Fewer goods for given money income
+price_controls|shortage|+|0|0.7|SOV,SOC,CHN|kornai_1980|B|Prices below clearing level create excess demand
+price_controls|inflation|-|0|0.8|SOV,SOC,CHN|kornai_1980|B|Measured inflation suppressed (repressed inflation)
+price_controls|misallocation|+|0|0.5|SOV,SOC,CHN|hsieh_klenow_2009,lange_1936|B|Prices no longer signal scarcity
+soft_budget|bailouts|+|0|0.8|SOV,SOC,CHN|kornai_1980,kmr_2003|A|State covers losses
+soft_budget|investment_hunger|+|0|0.8|SOV,SOC,CHN|kornai_1980,qian_1994|A|Firm demand for investment is insensitive to cost; popov_2020 says SBC was selective
+investment_hunger|shortage|+|0|0.6|SOV,SOC,CHN|kornai_1980,qian_1994|A|Demand for inputs outstrips supply
+soft_budget|misallocation|+|2|0.5|SOV,SOC,CHN|kornai_1980,hsieh_klenow_2009|B|Unprofitable firms survive and absorb scarce resources
+bailouts|govt_debt|+|2|0.4|SOV,SOC,CHN|kornai_1980|B|Fiscal burden
+shortage|queues|+|0|0.8|SOV,SOC|kornai_1980|B|Rationing by waiting
+queues|labor_effort|-|1|0.4|SOV|kornai_1980|B|Time spent queuing and absenteeism
+shortage|labor_effort|-|1|0.3|SOV|kornai_1980|B|Money buys little, so incentive to earn it falls
+labor_effort|tfp|+|1|0.4|SOV|kornai_1980|B|Effort feeds measured productivity
+shortage|forced_savings|+|0|0.6|SOV|kornai_1980|B|Unspent income accumulates
+forced_savings|monetary_overhang|+|0|0.7|SOV|kornai_1980|B|Accumulated balances
+monetary_overhang|black_market|+|0|0.5|SOV|kornai_1980|B|Excess cash seeks unofficial goods
+price_liberalization|inflation|+|0|0.9|SOV,SOC,CHN|kornai_1992,dornbusch_edwards_1991|B|Release of repressed inflation
+monetary_overhang|inflation|+|1|0.6|SOV|kornai_1992|B|Overhang released once prices are freed
+misallocation|tfp|-|0|0.6|SOV,SOC,CHN|hsieh_klenow_2009|A|Dispersion in marginal products lowers aggregate TFP (China 25-45% potential gain)
+dual_track_prices|misallocation|-|2|0.5|CHN|lqr_2000|B|Market incentives at the margin without immediate losers
+dual_track_prices|harvest|+|1|0.3|CHN|lqr_2000,lin_1992|B|Farmers sell above-quota output at market prices
+hrs_decollectivization|farm_incentives|+|0|0.8|CHN|lin_1992|A|Residual claimancy on output
+farm_incentives|harvest|+|1|0.6|CHN|lin_1992|A|About half of 1978-84 growth per Lin; specification disputed
+plan_campaign|plan_overambition|+|0|0.9|SOV,CHN|li_yang_2005|A|Mass campaign sets unrealistic targets
+plan_overambition|resource_diversion|+|0|0.8|SOV,CHN|li_yang_2005|A|Labour and inputs moved from farms to industry
+resource_diversion|harvest|-|1|0.7|SOV,CHN|li_yang_2005|A|61% of the GLF output decline attributed to diversion and procurement
+plan_overambition|info_distortion|+|0|0.5|SOV,CHN|fan_xiong_zhou_2016,lange_1936|A|Officials inflate reports to meet targets
+info_distortion|reported_output|+|0|0.8|SOV,CHN|fan_xiong_zhou_2016,mqy_2015|A|Over-reporting of grain output
+reported_output|procurement_quota|+|0|0.8|SOV,CHN|li_yang_2005,mqy_2015|A|Quotas based on reported not true output
+procurement_quota|food_per_capita|-|0|0.8|SOV,CHN|li_yang_2005|A|Less food left in villages
+harvest|food_per_capita|+|0|0.8|ALL|li_yang_2005|A|Food availability
+food_per_capita|mortality|-|1|0.9|SOV,CHN|mqy_2015|A|Famine deaths when food falls below subsistence (16.5-45 million estimated for 1959-61)
+local_gov_competition|investment|+|1|0.6|CHN|xu_2011|A|Regional tournaments reward growth
+local_gov_competition|info_distortion|+|1|0.3|CHN|xu_2011,fan_xiong_zhou_2016|B|Incentive to inflate reports
+local_gov_competition|local_gov_debt|+|4|0.5|CHN|xu_2011|B|Investment financed by local borrowing
+local_gov_debt|bank_health|-|8|0.3|CHN|xu_2011|C|Non-performing loans accumulate (hypothesis)
+local_gov_debt|sovereign_risk|+|4|0.3|CHN|xu_2011|C|Implicit central guarantee
+defense_burden|potential_gdp|-|4|0.2|SOV|easterly_fischer_1995|A|Tentative evidence only
+defense_burden|consumer_goods_supply|-|2|0.3|SOV|allen_2003|B|Competing use of heavy industry
+# ---------- worker management and populism ----------
+labor_managed_firm|employment|-|1|0.4|SOC|ward_1958|B|Income-per-worker maximisers hire fewer workers and may cut output when prices rise
+labor_managed_firm|investment|-|2|0.4|SOC|ward_1958|B|Short horizon problem: members cannot sell claims
+populist_policy|aggregate_demand|+|0|0.7|SOC|dornbusch_edwards_1991|B|Early boom
+populist_policy|deficit|+|0|0.7|SOC|dornbusch_edwards_1991|B|Fiscal expansion
+populist_policy|price_controls|+|1|0.5|SOC|dornbusch_edwards_1991|B|Caps to protect real wages
+populist_policy|exchange_rate|-|2|0.5|SOC|dornbusch_edwards_1991|B|Reserve loss and depreciation later in the cycle
