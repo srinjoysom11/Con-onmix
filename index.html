@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#12202c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f3efe3;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:fixed;inset:0;display:block}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;flex-wrap:wrap;padding:8px calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));pointer-events:none;z-index:5}
 .pill{background:rgba(15,25,35,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 10px;font-size:13px;font-weight:600;white-space:nowrap}
 .pill small{opacity:.65;font-weight:500;margin-right:4px}
@@ -53,7 +53,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const WW=1800,WH=1100;
 let W,H,DPR,SC;
 if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;SC=Math.min(W/780,H/540)}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';SC=Math.min(W/780,H/540)}
 addEventListener('resize',resize);resize();
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 
