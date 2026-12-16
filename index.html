@@ -21,6 +21,7 @@ body.ui .btn{display:none!important}
 <div id="mute">SND</div>
 <div id="rot">ROTATE YOUR PHONE<br>FOR THE BEST VIEW<br><br>(tap to play anyway)</div>
 <script src="engine/sim.js"></script>
+<script src="engine/plan.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -116,32 +117,54 @@ function toLo(e){return{x:e.clientX*DPR/UC,y:e.clientY*DPR/UC}}
 cv.addEventListener('pointerdown',e=>{audioInit();const p=toLo(e);tapAt(p.x,p.y)});
 
 /* ---------------- policy definitions ---------------- */
-const SPOTS={
+let SPOTS;
+const SPOTS_DIAL={
  bank:{name:'CENTRAL BANK',npc:'GOVERNOR VALE',qs:[
-  {k:'rate',q:'WHAT INTEREST RATE SHALL THE BANK SET?',o:[['CHEAP MONEY  2%',2,'BORROWING IS EASY. FACTORIES INVEST MORE, BUT PRICES MAY OVERHEAT.'],['BALANCED  5%',5,'A STEADY MIDDLE ROAD. NOTHING DRAMATIC.'],['TIGHT MONEY  9%',9,'FIGHTS INFLATION BUT MAKES BORROWING PAINFUL AND SLOWS GROWTH.']]},
-  {k:'reserve',q:'HOW MUCH MUST BANKS KEEP IN RESERVE?',o:[['LOOSE  5%',5,'BANKS LEND FREELY. MORE CREDIT NOW, MORE RISK IN A CRISIS.'],['NORMAL  10%',10,'STANDARD SAFETY CUSHION.'],['STRICT  18%',18,'SAFER BANKS BUT A CREDIT SQUEEZE FOR BUSINESSES.']]},
-  {k:'dep',q:'SHOULD DEPOSITS BE INSURED?',o:[['NO INSURANCE',0,'CHEAP, BUT PANICS AND BANK RUNS BECOME MORE LIKELY.'],['BASIC INSURANCE',1,'SMALL COST. CUTS THE CHANCE OF A RUN BY ABOUT 40 PERCENT.'],['FULL GUARANTEE',2,'COSTLY, BUT RUNS BECOME RARE. BANKS MAY TAKE MORE RISK.']]}]},
+  {ev:['B','TAYLOR 1993'],k:'rate',q:'WHAT INTEREST RATE SHALL THE BANK SET?',o:[['CHEAP MONEY  2%',2,'BORROWING IS EASY. FACTORIES INVEST MORE, BUT PRICES MAY OVERHEAT.'],['BALANCED  5%',5,'A STEADY MIDDLE ROAD. NOTHING DRAMATIC.'],['TIGHT MONEY  9%',9,'FIGHTS INFLATION BUT MAKES BORROWING PAINFUL AND SLOWS GROWTH.']]},
+  {ev:['A','BGG 1999'],k:'reserve',q:'HOW MUCH MUST BANKS KEEP IN RESERVE?',o:[['LOOSE  5%',5,'BANKS LEND FREELY. MORE CREDIT NOW, MORE RISK IN A CRISIS.'],['NORMAL  10%',10,'STANDARD SAFETY CUSHION.'],['STRICT  18%',18,'SAFER BANKS BUT A CREDIT SQUEEZE FOR BUSINESSES.']]},
+  {ev:['B','DIAMOND-DYBVIG 1983'],k:'dep',q:'SHOULD DEPOSITS BE INSURED?',o:[['NO INSURANCE',0,'CHEAP, BUT PANICS AND BANK RUNS BECOME MORE LIKELY.'],['BASIC INSURANCE',1,'SMALL COST. CUTS THE CHANCE OF A RUN BY ABOUT 40 PERCENT.'],['FULL GUARANTEE',2,'COSTLY, BUT RUNS BECOME RARE. BANKS MAY TAKE MORE RISK.']]}]},
  treasury:{name:'TREASURY',npc:'TREASURER MOSS',qs:[
-  {k:'tax',q:'WHAT INCOME TAX RATE?',o:[['LOW TAX  15%',15,'FAMILIES KEEP AND SPEND MORE, BUT THE BUDGET BLEEDS.'],['MODERATE  25%',25,'KEEPS THE LIGHTS ON.'],['HIGH TAX  38%',38,'FILLS THE TREASURY BUT HOUSEHOLDS SPEND LESS.']]},
-  {k:'spend',q:'HOW MUCH SHOULD THE GOVERNMENT SPEND?',o:[['AUSTERITY  12 PCT GDP',12,'CUTS DEBT BUT DEMAND AND JOBS MAY SUFFER.'],['BALANCED  20 PCT GDP',20,'NORMAL PUBLIC SERVICES.'],['STIMULUS  30 PCT GDP',30,'ROADS AND HIRING BOOST OUTPUT. DEBT AND INFLATION CLIMB.']]},
-  {k:'edu',q:'INVEST IN SCHOOLS AND RESEARCH?',o:[['NONE  0 PCT GDP',0,'SAVES MONEY NOW. LONG-RUN GROWTH SUFFERS.'],['STEADY  2 PCT GDP',2,'A MODEST BOOST TO PRODUCTIVITY OVER TIME.'],['BIG PUSH  4 PCT GDP',4,'BEST FOR LONG-RUN GROWTH, BUT PAYS OFF SLOWLY AND ADDS TO DEBT.']]}]},
+  {ev:['A','BLANCHARD-LEIGH 2013'],k:'tax',q:'WHAT INCOME TAX RATE?',o:[['LOW TAX  15%',15,'FAMILIES KEEP AND SPEND MORE, BUT THE BUDGET BLEEDS.'],['MODERATE  25%',25,'KEEPS THE LIGHTS ON.'],['HIGH TAX  38%',38,'FILLS THE TREASURY BUT HOUSEHOLDS SPEND LESS.']]},
+  {ev:['A','BLANCHARD-LEIGH 2013'],k:'spend',q:'HOW MUCH SHOULD THE GOVERNMENT SPEND?',o:[['AUSTERITY  12 PCT GDP',12,'CUTS DEBT BUT DEMAND AND JOBS MAY SUFFER.'],['BALANCED  20 PCT GDP',20,'NORMAL PUBLIC SERVICES.'],['STIMULUS  30 PCT GDP',30,'ROADS AND HIRING BOOST OUTPUT. DEBT AND INFLATION CLIMB.']]},
+  {ev:['A','MRW 1992'],k:'edu',q:'INVEST IN SCHOOLS AND RESEARCH?',o:[['NONE  0 PCT GDP',0,'SAVES MONEY NOW. LONG-RUN GROWTH SUFFERS.'],['STEADY  2 PCT GDP',2,'A MODEST BOOST TO PRODUCTIVITY OVER TIME.'],['BIG PUSH  4 PCT GDP',4,'BEST FOR LONG-RUN GROWTH, BUT PAYS OFF SLOWLY AND ADDS TO DEBT.']]}]},
  farm:{name:'FARM',npc:'FARMER JOE',qs:[
-  {k:'subsidy',q:'HOW MUCH SHOULD WE SUBSIDISE FARMERS?',o:[['NONE  0 PCT',0,'SAVES MONEY. HARVESTS MAY BE THIN.'],['MODEST  3 PCT',3,'HELPS SEED AND FERTILISER.'],['GENEROUS  7 PCT',7,'BIG HARVESTS, BIG BILL.']]}]},
+  {ev:['A','ASKARI-CUMMINGS 1976'],k:'subsidy',q:'HOW MUCH SHOULD WE SUBSIDISE FARMERS?',o:[['NONE  0 PCT',0,'SAVES MONEY. HARVESTS MAY BE THIN.'],['MODEST  3 PCT',3,'HELPS SEED AND FERTILISER.'],['GENEROUS  7 PCT',7,'BIG HARVESTS, BIG BILL.']]}]},
  hall:{name:'WORKERS HALL',npc:'UNION REP DANA',qs:[
-  {k:'minwage',q:'WHERE SHOULD THE MINIMUM WAGE BE?',o:[['LOW  80',80,'CHEAP LABOUR AND MORE JOBS, BUT WEAKER SPENDING POWER.'],['FAIR  95',95,'CLOSE TO THE MARKET RATE.'],['HIGH  115',115,'WORKERS EARN AND SPEND MORE, BUT FIRMS HIRE FEWER AND PRICES RISE.']]}]},
+  {ev:['B','CARD-KRUEGER 1994, CONTESTED'],k:'minwage',q:'WHERE SHOULD THE MINIMUM WAGE BE?',o:[['LOW  80',80,'CHEAP LABOUR AND MORE JOBS, BUT WEAKER SPENDING POWER.'],['FAIR  95',95,'CLOSE TO THE MARKET RATE.'],['HIGH  115',115,'WORKERS EARN AND SPEND MORE, BUT FIRMS HIRE FEWER AND PRICES RISE.']]}]},
  market:{name:'MARKET',npc:'SHOPKEEPER MEI',qs:[
-  {k:'tariff',q:'WHAT TARIFF ON IMPORTED GOODS?',o:[['FREE TRADE  0 PCT',0,'CHEAP IMPORTS, MORE EXPORT CUSTOMERS. HOME INDUSTRY FACES COMPETITION.'],['LIGHT  5 PCT',5,'SMALL REVENUE, SMALL DISTORTION.'],['PROTECTIVE  25 PCT',25,'SHIELDS HOME FIRMS AND RAISES REVENUE. PRICES RISE, EXPORTERS GET HIT BY RETALIATION.']]},
-  {k:'ctrl',q:'SHOULD WE CAP PRICES?',o:[['NO CONTROLS',0,'PRICES MOVE FREELY. INFLATION SHOWS UP IN THE OPEN.'],['FOOD CAPS',35,'HIDES PART OF INFLATION BUT CREATES SHORTAGES AND PENT-UP PRESSURE.'],['BROAD CAPS',70,'MOST INFLATION HIDDEN, BUT SHELVES EMPTY AND BLACK MARKETS GROW. RELEASE IS PAINFUL.']]}]},
+  {ev:['C','DESIGN ASSUMPTION'],k:'tariff',q:'WHAT TARIFF ON IMPORTED GOODS?',o:[['FREE TRADE  0 PCT',0,'CHEAP IMPORTS, MORE EXPORT CUSTOMERS. HOME INDUSTRY FACES COMPETITION.'],['LIGHT  5 PCT',5,'SMALL REVENUE, SMALL DISTORTION.'],['PROTECTIVE  25 PCT',25,'SHIELDS HOME FIRMS AND RAISES REVENUE. PRICES RISE, EXPORTERS GET HIT BY RETALIATION.']]},
+  {ev:['A','KORNAI 1980'],k:'ctrl',q:'SHOULD WE CAP PRICES?',o:[['NO CONTROLS',0,'PRICES MOVE FREELY. INFLATION SHOWS UP IN THE OPEN.'],['FOOD CAPS',35,'HIDES PART OF INFLATION BUT CREATES SHORTAGES AND PENT-UP PRESSURE.'],['BROAD CAPS',70,'MOST INFLATION HIDDEN, BUT SHELVES EMPTY AND BLACK MARKETS GROW. RELEASE IS PAINFUL.']]}]},
 };
-const NEED=['bank','treasury','farm','hall','market'];
+let NEED=['bank','treasury','farm','hall','market'];
+
+const SPOTS_PLAN={
+ farm:{name:'COMMUNE',npc:'FARMER JOE',qs:[
+  {ev:['A','LI-YANG 2005'],k:'proc',q:'THE STATE TAKES A SHARE OF THE HARVEST AS REPORTED BY THE COMMUNES. WHAT SHARE?',o:[['LIGHT QUOTA  15 PCT',.15,'MORE GRAIN STAYS IN THE VILLAGES. THE CITIES MAY GO SHORT.'],['STANDARD QUOTA  25 PCT',.25,'THE PLAN AS WRITTEN. ENOUGH IF THE REPORTS ARE HONEST.'],['HEAVY QUOTA  35 PCT',.35,'FEEDS THE CITIES AND INDUSTRY. IF REPORTS ARE INFLATED THE VILLAGES PAY FOR IT.']]},
+  {ev:['A','LI-YANG 2005'],k:'camp',q:'THE PARTY WANTS MASS MOBILISATION: LABOUR TAKEN FROM THE FIELDS FOR STEEL AND PROJECTS. HOW MUCH?',o:[['QUIET COMPLIANCE  20 PCT',.2,'FIELDS STAY WORKED. THE PARTY NOTICES. YOU LOSE APPROVAL DURING A CAMPAIGN.'],['PARTIAL  60 PCT',.6,'A COMPROMISE. SOME LABOUR LEAVES THE FIELDS.'],['FULL MOBILISATION  100 PCT',1,'THE PARTY IS PLEASED AND REPORTS GROW. FIELDS ARE LEFT WITHOUT HANDS.']]}]},
+ treasury:{name:'PLAN OFFICE',npc:'PLANNER MOSS',qs:[
+  {ev:['C','DESIGN ASSUMPTION (SHAPE: ALLEN 2003)'],k:'inv',q:'WHAT SHARE OF OUTPUT GOES INTO NEW INDUSTRY?',o:[['LOW  20 PCT',.2,'SLOWER INDUSTRY. THE CITIES NEED LESS GRAIN.'],['STANDARD  30 PCT',.3,'THE PLAN AS WRITTEN.'],['HIGH  40 PCT',.4,'FAST INDUSTRIAL GROWTH. THE CITIES NEED MORE GRAIN EVERY YEAR.']]},
+  {ev:['C','DESIGN ASSUMPTION'],k:'imp',q:'BUY GRAIN ABROAD TO FEED THE CITIES?',o:[['NO IMPORTS',0,'COSTS NOTHING. THE CITIES LIVE ON THE QUOTA.'],['SOME  10 UNITS',10,'EASES THE CITIES SO THE QUOTA CAN BE LOWER. ADDS TO DEBT.'],['MUCH  20 UNITS',20,'FEEDS THE CITIES WITHOUT TAKING FROM THE VILLAGES. COSTLY.']]}]}};
+SPOTS=SPOTS_DIAL;
+const PLAN_NAMES={farm:'COMMUNE',hall:'PARTY HALL',market:'STATE SHOP',bank:'STATE BANK',factory:'FACTORY',treasury:'PLAN OFFICE',palace:'PALACE'};
+const bLabel=b=>isPlan()?(PLAN_NAMES[b.id]||b.name):b.name;
 const STAGE_NAMES=['THE STREET OF PLENTY','THE PRICE FIELDS','THE CREDIT CANYON','THE DEBT DOCKS','THE PALACE ROAD'];
 
 /* ---------------- economy simulation ---------------- */
 const POL0=Engine.POL0;
 let P,S,GAME;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-const advisors=()=>Engine.advisors(GAME),enact=()=>Engine.enact(GAME),rollEvents=()=>Engine.rollEvents(GAME),simYear=m=>Engine.simYear(GAME,m);
-function newSim(seed){GAME=Engine.newGame(seed);P=GAME.P;S=GAME.S}
+const isPlan=()=>!!(GAME&&GAME.kind==='plan');
+const advisors=()=>Engine.advisors(GAME),enact=()=>Engine.enact(GAME);
+const rollEvents=()=>isPlan()?PlanEngine.rollEvents(GAME):Engine.rollEvents(GAME);
+const simYear=m=>isPlan()?PlanEngine.simYear(GAME,m):Engine.simYear(GAME,m);
+function newSim(seed,regime){regime=regime||'CAP';GAME=regime==='CAP'?Engine.newGame(seed):PlanEngine.newGame(seed,regime);GAME.regime=regime;P=GAME.P;S=GAME.S}
+/* Evidence grades shown in the UI: A = abstract seen via search, B = recalled/unverified, C = modelling assumption (NOT a research finding). */
+const BANK_HIDE=.65; // [design, grade C] share of bank fragility the ministry dashboard does not show
+const repBank=()=>Math.min(1,S.bank+(1-S.bank)*BANK_HIDE);
+const REGIMES=[
+ {id:'CAP',name:'MARKET CAPITALISM',sub:'ANY YEAR. BANK FRAGILITY IS HIDDEN. PANICS AND CYCLES.',ev:'B',src:'DIAMOND-DYBVIG, BGG 1999'},
+ {id:'SOV',name:'SOVIET PLAN, 1928',sub:'PHYSICAL PLANS, FIXED PRICES, SOFT BUDGETS. REPORTS BEND UNDER QUOTAS.',ev:'A',src:'KORNAI 1980, ALLEN 2003'},
+ {id:'CHN_MAO',name:'MAOIST CHINA, 1958',sub:'A MASS CAMPAIGN. QUOTAS SET ON REPORTED GRAIN. THE GREAT LEAP MECHANISM.',ev:'A',src:'LI-YANG 2005, MQY 2015'}];
 
 /* ---------------- game state ---------------- */
 const G={state:'title',t:0,year:0,score:0,hp:5,conts:3,cam:0,flash:0,shake:0,banner:0,bannerText:'',visited:{},
@@ -279,15 +302,16 @@ function drawBuilding(b,sx){
   R(l-3,top-4,b.w+6,5,C.b);R(l-3,top-4,b.w+6,1,C.a);
   for(let i=0;i<2;i++){const wx=l+8+i*(b.w-28);R(wx-1,top+14,15,17,C.k);R(wx,top+15,13,15,'#2c2c48');R(wx+1,top+16,5,13,(T>>5)%7===i?C.h:'#7c9cd8');R(wx+7,top+16,5,13,'#7c9cd8')}
   door(cx,GY,16,24,C.d);
-  R(cx-24,top+3,48,12,C.k);R(cx-23,top+4,46,10,C.r);text('WORKERS',cx-21,top+5,C.h);
+  R(cx-24,top+3,48,12,C.k);R(cx-23,top+4,46,10,C.r);text(isPlan()?'PARTY':'WORKERS',isPlan()?cx-13:cx-21,top+5,C.h);
   R(l+2,top-14,3,10,C.w);R(l+5,top-14,12,6,C.r);
  }else if(b.id==='market'){
   R(l+3,top+10,4,b.h-10,C.N);R(l+b.w-7,top+10,4,b.h-10,C.N);
   R(l+4,GY-18,b.w-8,18,C.n);R(l+4,GY-18,b.w-8,2,C.i);
   for(let i=0;i<9;i++){const x=l-2+i*8;R(x,top,8,14,i%2?C.w:'#d02818');R(x,top+14,8,2,i%2?C.a:'#901008');R(x+2,top+16,4,1,i%2?C.a:'#901008')}
   R(l-3,top-2,b.w+6,3,C.k);
-  for(let i=0;i<4;i++){R(l+9+i*12,GY-24,6,6,[C.r,C.y,C.g,C.t][i]);R(l+10+i*12,GY-25,1,2,C.G)}
-  for(let i=0;i<3;i++){R(l+14+i*16,GY-21,6,3,C.y)}
+  const stock=1-clamp(S.short,0,1);
+  for(let i=0;i<4;i++)if(i<Math.round(4*stock)){R(l+9+i*12,GY-24,6,6,[C.r,C.y,C.g,C.t][i]);R(l+10+i*12,GY-25,1,2,C.G)}
+  for(let i=0;i<3;i++)if(i<Math.round(3*stock)){R(l+14+i*16,GY-21,6,3,C.y)}
  }else if(b.id==='bank'){
   const hc=S.bank>.7?'#30b030':S.bank>.5?'#fcb800':'#d82800';
   R(l-1,top+20,b.w+2,b.h-20,C.k);R(l,top+21,b.w,b.h-21,C.i);
@@ -319,7 +343,7 @@ function drawBuilding(b,sx){
   for(const fx of [l-8,l+b.w+4]){R(fx,GY-30,4,30,C.w);R(fx-2,GY-32,8,3,C.y)}
  }
  // name sign
- sign(cx,top-(b.id==='palace'?36:b.id==='factory'?36:b.id==='treasury'||b.id==='bank'?14:b.id==='market'?14:b.id==='farm'?26:16),b.name);
+ sign(cx,top-(b.id==='palace'?36:b.id==='factory'?36:b.id==='treasury'||b.id==='bank'?14:b.id==='market'?14:b.id==='farm'?26:16),bLabel(b));
  if(G.visited[b.id]){R(cx-5,GY-b.h-30,11,11,C.k);R(cx-4,GY-b.h-29,9,9,C.g);R(cx-3,GY-b.h-26,2,2,C.w);R(cx-1,GY-b.h-25,2,2,C.w);R(cx+1,GY-b.h-28,2,2,C.w)}
  if(b.id==='factory'){const inv=S.vis.inv;for(let i=0;i<Math.round(inv*40);i++){const px=cx-b.w/2+15+Math.sin(i*.9+G.t/20)*5+i*.5,py=top-34-i*5;if(py<5)break;g.globalAlpha=.7-i*.04;R(px,py,6-i*.2,6-i*.2,C.a);g.globalAlpha=1}}
 }
@@ -328,6 +352,8 @@ function drawBuilding(b,sx){
 function spawnExplosion(x,y,big){for(let i=0;i<(big?14:8);i++)G.parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.8)*3,life:18+Math.random()*10,c:[C.h,C.t,C.r,C.w][i%4],s:big?2:1})}
 function say(t){G.msg=t;G.msgT=150}
 function buildQueue(){
+ if(isPlan()){const q=[];const add=(t,n)=>{for(let i=0;i<n;i++)q.push(t)};add('imp',Math.round(S.short*8)+2);add('cloud',Math.round(S.gapU*10));add('blob',S.debt>45?3:0);add('locust',S.vis.evt&&S.vis.evt.includes('Drought')?6:0);
+  for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}G.queue=q.slice(0,26);G.spawnT=90;G.totalEnemies=G.queue.length;return}
  const inf=Math.round(clamp(S.infl*100-1,0,9)*1.2)+2,slip=Math.round(clamp(S.unemp-4,0,10)*1.2),cloud=S.Y<S.Yp*.98?Math.round((1-S.Y/S.Yp)*60)+1:0,
   bat=S.bank<.75?Math.round((.85-S.bank)*12):0,blob=S.debt/S.Y>.8?Math.round((S.debt/S.Y-.7)*7):0,loc=S.vis.evt&&S.vis.evt.includes('Drought')?7:0;
  const q=[];const add=(t,n)=>{for(let i=0;i<n;i++)q.push(t)};add('imp',inf);add('slip',slip);add('cloud',Math.min(cloud,8));add('bat',Math.min(bat,7));add('blob',Math.min(blob,5));add('locust',loc);
@@ -351,9 +377,10 @@ function hurtPlayer(){const p=G.player;if(p.inv>0)return;G.hp--;p.inv=90;p.vy=-3
  if(G.hp<=0){G.state='over';SFX.bad()}}
 function aabb(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by}
 function startYear(){G.player=newPlayer();G.cam=0;G.enemies=[];G.bullets=[];G.ebul=[];G.parts=[];G.drops=[];G.visited={};G.hit=0;
- buildQueue();G.banner=150;G.bannerText=['YEAR '+(S.year+1),STAGE_NAMES[Math.min(S.year,4)]];G.state='play';
+ buildQueue();G.banner=150;G.bannerText=isPlan()?[String(GAME.F.year0+S.year),REGIMES.find(r=>r.id===G.regime).name]:['YEAR '+(S.year+1),STAGE_NAMES[Math.min(S.year,4)]];G.state='play';
  const sm=S.vis.evt&&S.vis.evt.includes('Drought')?'drought':S.vis.evt&&S.vis.evt.includes('panic')?'panic':S.vis.evt&&S.vis.evt.includes('boom')?'boom':'dusk';G.sky=sm;paintSky(sm)}
-function newGame(){newSim();G.year=0;G.score=0;G.hp=5;G.conts=3;startYear()}
+function newGame(regime){regime=regime||'CAP';newSim(undefined,regime);SPOTS=regime==='CAP'?SPOTS_DIAL:SPOTS_PLAN;NEED=regime==='CAP'?['bank','treasury','farm','hall','market']:['farm','treasury'];
+ G.regime=regime;G.year=0;G.score=0;G.hp=5;G.conts=3;G.capital=3;G.bankShown=-1;G.auditNow=false;startYear()}
 
 /* ---------------- menu system ---------------- */
 function openMenu(m){G.menu=m;m.sel=m.sel||0;G.state='menu';SFX.menu()}
@@ -364,8 +391,8 @@ function spotTalk(id,qi){
  const line=qi===0?stateLine(id):'';
  const opts=q.o.map(([t,v,d])=>({label:t,desc:d,mark:P[q.k]===v,fn:()=>{P[q.k]=v;if(qi+1<sp.qs.length)spotTalk(id,qi+1);else{G.visited[id]=1;closeMenu();say('POLICY SET');SFX.coin()}}}));
  opts.push({label:qi+1<sp.qs.length?'SKIP THIS ONE':'LEAVE IT AS IT IS',desc:'KEEP THE CURRENT SETTING.',fn:()=>{if(qi+1<sp.qs.length)spotTalk(id,qi+1);else closeMenu()}});
- openMenu({title:sp.name,who:id,npc:sp.npc,text:(line?line+' ':'')+q.q,options:opts,sel:Math.max(0,q.o.findIndex(o=>o[1]===P[q.k]))})}
-function stateLine(id){const h=S.vis.harvest,i=S.infl*100,u=S.unemp;
+ openMenu({title:sp.name,who:id,npc:sp.npc,ev:q.ev,text:(line?line+' ':'')+q.q,options:opts,sel:Math.max(0,q.o.findIndex(o=>o[1]===P[q.k]))})}
+function stateLine(id){if(isPlan())return planLine(id);const h=S.vis.harvest,i=S.infl*100,u=S.unemp;
  switch(id){
  case 'bank':return S.bank<.5?'THE BANKS ARE SHAKY. LOANS ARE GOING BAD!':i>6?'PRICES RISE TOO FAST. TIGHTER MONEY, PLEASE.':u>8?'BUSINESS IS SLOW. CHEAPER CREDIT WOULD HELP.':'CREDIT MARKETS ARE CALM.';
  case 'treasury':return S.debt/S.Y>1.2?'DEBT IS '+Math.round(S.debt/S.Y*100)+' PCT OF GDP. A CRISIS LOOMS!':'DEBT IS '+Math.round(S.debt/S.Y*100)+' PCT OF GDP.';
@@ -373,6 +400,24 @@ function stateLine(id){const h=S.vis.harvest,i=S.infl*100,u=S.unemp;
  case 'hall':return u>8?'UNEMPLOYMENT IS '+u.toFixed(1)+' PCT. MEMBERS ARE OUT OF WORK!':i>6?'PRICES EAT OUR WAGES.':'MOST MEMBERS HAVE JOBS.';
  case 'market':return S.short>.3?'SHELVES ARE EMPTY! PRICE CAPS ARE BITING.':i>6?'EVERYTHING COSTS MORE EVERY WEEK!':'PRICES ARE STEADY.';}
  return''}
+function planLine(id){
+ if(id==='farm'){if(S.year===0)return 'THE QUOTA IS SET ON WHAT THE COMMUNES REPORT. WE SHALL SEE WHAT THE HARVEST GIVES.';
+  if(S.sev>0)return 'OUR CHILDREN ARE HUNGRY. THE GRAIN WAS TAKEN AND THE FIELDS ARE EMPTY. YOUR REPORTS DO NOT SAY THIS.';
+  if(S.ruralFood<65)return 'THERE IS LITTLE LEFT AFTER THE QUOTA. WE ARE THIN.';return 'WE HAVE ENOUGH THIS YEAR.'}
+ if(id==='treasury'){return S.gapU>.1?'THE CITIES RAN SHORT OF GRAIN LAST YEAR. FACTORIES SLOWED.':'THE CITIES ARE FED. INDUSTRY GROWS ABOUT '+(P.inv*30-1).toFixed(0)+' PCT A YEAR AT THIS RATE.'}
+ return''}
+function planAdvisor(id){
+ openMenu({title:id==='hawk'?'ADVISOR B':'ADVISOR C',who:id,npc:id==='hawk'?'CAUTIOUS CADRE':'LOYAL CADRE',
+  text:id==='hawk'?'I HAVE SEEN THE VILLAGES MYSELF. THE REPORTS ARE HIGHER THAN THE HARVEST. I CANNOT SAY SO IN WRITING.':'THE REPORTS SHOW A RECORD HARVEST. WHO ARE WE TO DOUBT THE COMMUNES?',
+  options:[{label:'GOT IT',desc:'ADVISORS HAVE TRACK RECORDS. ONE OF THEM IS WRONG.',fn:closeMenu}]})}
+function planTalk(id){
+ const rep='REPORTED GRAIN '+S.grainRep.toFixed(0)+' (BASE 100). REPORTED GDP '+S.gdpRep.toFixed(0)+'.';
+ let who,txt;
+ if(id==='market'){who='SHOPKEEPER MEI';txt=S.year===0?'THE SHELVES ARE FULL FOR NOW.':S.short>.5?'THE SHELVES ARE EMPTY AND THE QUEUES RUN ROUND THE BLOCK.':S.short>.2?'SOME SHELVES ARE BARE. THE QUEUES ARE LONGER EVERY MONTH.':'THE SHELVES ARE MOSTLY FULL.'}
+ else if(id==='hall'){who='PARTY SECRETARY';txt=(S.campLeft>0?'THE CAMPAIGN CONTINUES. THE PARTY EXPECTS FULL MOBILISATION AND HIGHER REPORTS. ':'')+rep+' THESE ARE THE FIGURES THE MINISTRIES SEND UP. THEY ARE NOT AUDITED.'}
+ else if(id==='bank'){who='STATE BANKER';txt='ALL DEPOSITS BELONG TO THE STATE. THERE IS NOTHING FOR ME TO DECIDE HERE. THE PLAN DECIDES.'}
+ else{who='INDUSTRIALIST REX';txt='OUR OUTPUT IS REPORTED UP THE LINE. WE ARE TOLD TO MEET THE TARGET. '+(S.gapU>.1?'BUT WE HAVE WORKERS WHO ARE HUNGRY AND SLOW.':'WE HOLD THE LINE.')}
+ openMenu({title:bLabel(BUILDINGS.find(b=>b.id===id)),who:id,npc:who,text:txt,options:[{label:'THANKS',desc:'',fn:closeMenu}]})}
 function advisorTalk(id){const{hawk,dove}=advisors(),a=id==='hawk'?hawk:dove;
  openMenu({title:id==='hawk'?'ADVISOR B - THE HAWK':'ADVISOR C - THE DOVE',who:id,npc:id==='hawk'?'INFLATION IS THE ENEMY':'PEOPLE COME FIRST',
   text:(id==='hawk'?'DISCIPLINE NOW SAVES PAIN LATER. ':'JOBS AND GROWTH, OR VOTERS PUNISH US. ')+'I WOULD SET THE RATE AT '+a.rate.toFixed(1)+' PCT, TAX '+a.tax.toFixed(0)+' PCT, SPENDING '+a.spend.toFixed(0)+' PCT OF GDP AND RESERVES AT '+a.reserve.toFixed(0)+' PCT. THE PRESIDENT BLENDS ALL THREE OF US. YOU HAVE '+Math.round(GAME.trust*100)+' PCT OF HIS EAR.',
@@ -380,18 +425,31 @@ function advisorTalk(id){const{hawk,dove}=advisors(),a=id==='hawk'?hawk:dove;
 function infoTalk(id){
  let who='SHOPKEEPER MEI',txt='';
  if(id==='factory'){who='INDUSTRIALIST REX';const inv=S.vis.inv;txt=inv<.08?'BORROWING COSTS ARE TOO HIGH. I AM NOT BUILDING ANYTHING NEW.':inv>.14?'CHEAP CREDIT AND GOOD ORDERS! WE ARE EXPANDING.':'WE INVEST A MODEST AMOUNT. INTEREST RATES AND CREDIT ARE WHAT I WATCH.'}
- openMenu({title:BUILDINGS.find(b=>b.id===id).name,who:id,npc:who,text:txt,options:[{label:'THANKS',desc:'',fn:closeMenu}]})}
+ openMenu({title:bLabel(BUILDINGS.find(b=>b.id===id)),who:id,npc:who,text:txt,options:[{label:'THANKS',desc:'',fn:closeMenu}]})}
+function auditCap(){return isPlan()?S.capital:(G.capital===undefined?3:G.capital)}
 function palaceTalk(){
- const miss=NEED.filter(k=>!G.visited[k]).map(k=>SPOTS[k].name);const e=enact();
- const rows='RATE '+P.rate+'  TAX '+P.tax+'  SPEND '+P.spend+'  RESERVE '+P.reserve+'  FARM '+P.subsidy+'  WAGE '+P.minwage+'  EDU '+P.edu+'  TARIFF '+P.tariff+'  CAPS '+P.ctrl+'  DEPOSIT '+['NONE','BASIC','FULL'][P.dep];
+ const miss=NEED.filter(k=>!G.visited[k]).map(k=>SPOTS[k].name);
+ let plan,e;
+ if(isPlan())plan='QUOTA '+Math.round(P.proc*100)+' PCT  MOBILISATION '+Math.round(P.camp*100)+' PCT  INVESTMENT '+Math.round(P.inv*100)+' PCT  GRAIN IMPORTS '+P.imp;
+ else{e=enact();plan='RATE '+P.rate+'  TAX '+P.tax+'  SPEND '+P.spend+'  RESERVE '+P.reserve+'  FARM '+P.subsidy+'  WAGE '+P.minwage+'  EDU '+P.edu+'  TARIFF '+P.tariff+'  CAPS '+P.ctrl+'  DEPOSIT '+['NONE','BASIC','FULL'][P.dep]}
+ const tail=isPlan()?' THE FIGURES ON YOUR DESK ARE REPORTS FROM THE MINISTRIES AND COMMUNES. AN AUDIT COUNTS THE REAL HARVEST BEFORE THE QUOTA IS TAKEN.':' AFTER BLENDING WITH B AND C I WILL ENACT RATE '+e.rate.toFixed(1)+' PCT, TAX '+e.tax.toFixed(0)+' PCT, SPENDING '+e.spend.toFixed(0)+' PCT. THE BANK FIGURES ON YOUR DESK ARE REPORTED, NOT AUDITED.';
+ const cap=auditCap();
+ const opts=[{label:'SUBMIT THE PLAN - RUN THE YEAR',desc:'THE SEASONS PLAY OUT. EVENTS MAY FORCE HARD CHOICES.',fn:()=>{G.auditNow=false;beginYearRun()}}];
+ if(cap>0)opts.push({label:(isPlan()?'ORDER AN AUDIT AND SUBMIT':'ORDER A BANK STRESS TEST AND SUBMIT')+'  ('+cap+' LEFT)',
+  desc:isPlan()?'COSTS 1 POLITICAL CAPITAL. THE QUOTA IS TAKEN ON THE REAL HARVEST, AND YOU SEE THE TRUE FIGURES IN THE REPORT. OFFICIALS RESENT IT.':'COSTS 1 POLITICAL CAPITAL. YOU SEE THE TRUE STATE OF THE BANKS IN THE REPORT.',
+  fn:()=>{G.auditNow=true;if(!isPlan())G.capital=cap-1;beginYearRun()}});
+ opts.push({label:'NOT YET - KEEP WORKING',desc:'GO BACK AND SET MORE POLICIES. WALK THE STREET: QUEUES, SHELVES AND VILLAGES SHOW THE TRUTH.',fn:closeMenu});
  openMenu({title:'THE PRESIDENT - YEAR '+(S.year+1)+' OF 5',who:'palace',npc:'THE PRESIDENT',
-  text:(miss.length?'YOU HAVE NOT VISITED: '+miss.join(', ')+'. SUBMIT ANYWAY? ':'WELL? IS YOUR PLAN READY? ')+'YOUR PLAN: '+rows+'. AFTER BLENDING WITH B AND C I WILL ENACT RATE '+e.rate.toFixed(1)+' PCT, TAX '+e.tax.toFixed(0)+' PCT, SPENDING '+e.spend.toFixed(0)+' PCT.',
-  options:[{label:'SUBMIT THE PLAN - RUN THE YEAR',desc:'THE FOUR SEASONS PLAY OUT. EVENTS MAY FORCE HARD CHOICES.',fn:()=>beginYearRun()},{label:'NOT YET - KEEP WORKING',desc:'GO BACK AND SET MORE POLICIES.',fn:closeMenu}]})}
+  text:(miss.length?'YOU HAVE NOT VISITED: '+miss.join(', ')+'. SUBMIT ANYWAY? ':'WELL? IS YOUR PLAN READY? ')+'YOUR PLAN: '+plan+'.'+tail,options:opts})}
 function beginYearRun(){
- const events=rollEvents(),mods={events};
+ const events=rollEvents(),mods={events,audit:!!G.auditNow};
  const next=i=>{
   if(i>=events.length){return runSimAnim(mods)}
   const ev=events[i];
+  if(isPlan()){
+   if(ev.t==='campaign')return openMenu({title:'THE CAMPAIGN BEGINS',who:'palace',npc:'THE CHAIRMAN',text:'THE PARTY LAUNCHES A MASS CAMPAIGN. LABOUR LEAVES THE FIELDS FOR STEEL AND GRAND PROJECTS. COMMUNES WILL COMPETE TO REPORT THE HIGHEST OUTPUT. THE SIZE OF THE DIVERSION IS UNKNOWN.',options:[{label:'UNDERSTOOD',desc:'THE CAMPAIGN RUNS FOR THREE YEARS. YOUR MOBILISATION SETTING DECIDES HOW HARD YOUR COMMUNES PUSH.',fn:()=>next(i+1)}]});
+   if(ev.t==='drought')return openMenu({title:'DROUGHT',who:'farm',npc:'FARMER JOE',text:'THE RAINS FAILED. THE HARVEST WILL BE SMALLER THAN PLANNED.',options:[{label:'UNDERSTOOD',desc:'THE QUOTA IS STILL SET ON WHAT IS REPORTED, UNLESS AN AUDIT COUNTS THE REAL HARVEST.',fn:()=>next(i+1)}]});
+   return next(i+1)}
   if(ev.t==='panic')openMenu({title:'FINANCIAL PANIC!',who:'bank',npc:'GOVERNOR VALE',text:'DEPOSITORS ARE QUEUING AT THE BANKS! WHAT DO WE DO?',options:[
    {label:'BAIL OUT THE BANKS',desc:'DEBT +8 PCT OF GDP. BANKS RECOVER QUICKLY.',fn:()=>{mods.bail=1;next(i+1)}},
    {label:'INJECT LIQUIDITY ONLY',desc:'RATES CUT BY 2 POINTS, DEBT +2 PCT. A MIDDLE PATH.',fn:()=>{mods.bail=3;mods.liq=1;next(i+1)}},
@@ -407,6 +465,9 @@ function beginYearRun(){
  next(0)}
 function runSimAnim(mods){closeMenu();G.state='sim';G.simT=0;G.simMods=mods}
 function finishSim(){const res=simYear(G.simMods);G.res=res;
+ if(isPlan()){G.hp=S.approval;G.score+=Math.max(0,Math.round(res.growthRep*500));res.good=res.growthRep>2;(res.sev>0||res.deaths>0?SFX.bad:SFX.good)();G.auditNow=false;
+  if(G.hp<=0){showReport(res);G.report.dismissed=true;return}return showReport(res)}
+ if(G.auditNow){G.bankShown=S.year;G.auditNow=false}
  const good=res.growth>2&&S.unemp<8,bad=res.growth<0;
  if(good&&G.hp<5)G.hp++;if(bad)G.hp=Math.max(1,G.hp-1);G.score+=Math.max(0,Math.round(res.growth*500));
  res.good=good;(bad?SFX.bad:SFX.good)();showReport(res)}
@@ -419,12 +480,14 @@ function showReport(res){
 /* ---------------- tap handling ---------------- */
 function tapAt(x,y){
  if(G.state==='title'){startFromTitle();return}
+ if(G.state==='regime'){const rs=G.regRects||[];for(let i=0;i<rs.length;i++){const r=rs[i];if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3]){if(G.regSel===i)startRegime(i);else{G.regSel=i;SFX.menu()}return}}return}
  if(G.state==='menu'&&G.menu){const m=G.menu;const rects=m.rects||[];for(let i=0;i<rects.length;i++){const r=rects[i];if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3]){if(m.sel===i)menuChoose(i);else{m.sel=i;SFX.menu()}return}}return}
  if(G.state==='report'||G.state==='over'||G.state==='end')doConfirm()}
-function startFromTitle(){newGame();SFX.ok()}
+function startFromTitle(){G.state='regime';G.regSel=G.regSel||0;SFX.ok()}
+function startRegime(i){newGame(REGIMES[i].id);SFX.ok()}
 function doConfirm(){
- if(G.state==='report'){if(G.report.done){G.state='end';G.endSel=0}else{startYear()}}
- else if(G.state==='over'){if(G.conts>0){G.conts--;G.hp=5;startYear()}else{G.state='title'}}
+ if(G.state==='report'){if(G.report.dismissed){G.state='over'}else if(G.report.done){G.state='end';G.endSel=0}else{startYear()}}
+ else if(G.state==='over'){if(G.conts>0){G.conts--;G.hp=5;if(isPlan())S.approval=5;startYear()}else{G.state='title'}}
  else if(G.state==='end'){G.state='title'}}
 
 /* ---------------- update ---------------- */
@@ -432,6 +495,7 @@ function update(){
  G.t++;
  if(G.msgT>0)G.msgT--;
  if(G.state==='title'){if(pressed.act||pressed.jump||pressed.fire){startFromTitle()}pressed={};return}
+ if(G.state==='regime'){if(pressed.up||pressed.left){G.regSel=(G.regSel+REGIMES.length-1)%REGIMES.length;SFX.menu()}if(pressed.down||pressed.right){G.regSel=(G.regSel+1)%REGIMES.length;SFX.menu()}if(pressed.act||pressed.jump||pressed.fire)startRegime(G.regSel);pressed={};return}
  if(G.state==='menu'){const m=G.menu;if(pressed.up){m.sel=(m.sel+m.options.length-1)%m.options.length;SFX.menu()}if(pressed.down){m.sel=(m.sel+1)%m.options.length;SFX.menu()}
   if(pressed.act||pressed.jump||pressed.fire)menuChoose(m.sel);pressed={};return}
  if(G.state==='report'||G.state==='over'||G.state==='end'){if(pressed.act||pressed.jump||pressed.fire)doConfirm();pressed={};return}
@@ -489,9 +553,9 @@ let near=null;
 function interactWith(id){
  SFX.ok();
  if(id==='palace'||id==='president')return palaceTalk();
- if(id==='hawk'||id==='dove')return advisorTalk(id);
- if(id==='factory')return infoTalk(id);
- if(SPOTS[id])return spotTalk(id,0)}
+ if(id==='hawk'||id==='dove')return isPlan()?planAdvisor(id):advisorTalk(id);
+ if(id==='factory')return isPlan()?planTalk(id):infoTalk(id);
+ if(SPOTS[id])return spotTalk(id,0);if(isPlan()&&['market','hall','bank'].includes(id))return planTalk(id)}
 
 /* ---------------- render ---------------- */
 function drawWorld(){
@@ -512,6 +576,13 @@ function drawWorld(){
   let em='';const nid=n.id;
   if(nid==='farm')em=S.vis.harvest<.95?'!':'+';if(nid==='bank')em=S.bank<.5?'!':'+';if(nid==='hall')em=S.unemp>8?'!':'+';if(nid==='market')em=S.infl>.06||S.short>.3?'!':'+';if(nid==='treasury')em=S.debt/S.Y>1.2?'!':'+';if(nid==='factory')em=S.vis.inv<.08?'!':'+';
   if(em){const bx=sx-2,by=GY-48-(((T>>4)&1)?1:0);if(['farm','bank','hall','market','treasury','factory'].includes(nid)){R(bx-2,by-2,9,11,C.k);R(bx-1,by-1,7,9,em==='!'?C.r:C.g);text(em,bx,by,C.w)}}}}
+ // street cues: these show the TRUE state of last year, whatever the dashboard says
+ const crowd=(x0,n,dir,look,faceTo)=>{for(let i=0;i<n;i++){const sx=x0+i*dir*9-cam;if(sx>-20&&sx<LW+20)person(sx,GY,Object.assign({face:faceTo,run:0,frame:0,sc:1},look(i)))}};
+ const NORM=i=>({shirt:[C.u,C.t,C.g,C.p][i%4],hair:[C.N,'#222',C.a,C.N][i%4]}),THIN=i=>({shirt:'#7c7c7c',pants:'#4c4c5c',hair:'#8c8c8c',skin:'#b8a898'});
+ if(S.short>.12)crowd(618,Math.min(12,Math.round(S.short*9)),-1,NORM,1);
+ if(!isPlan()&&S.bank<.9){const n=Math.min(12,Math.round((1-S.bank)*14));crowd(858,n,1,NORM,1);
+  if(S.bank<.35){const cx=900-cam;R(cx-22,GY-36,44,13,C.k);R(cx-21,GY-35,42,11,C.r);text('CLOSED',cx-17,GY-33,C.w)}}
+ if(isPlan()&&S.sev>0)crowd(258,Math.min(8,Math.round(S.sev*30)+2),1,THIN,-1);
  // drops
  for(const d of G.drops){const sx=d.x-cam;R(sx-3,d.y-6+Math.sin(d.t/6),7,7,C.k);R(sx-2,d.y-5+Math.sin(d.t/6),5,5,C.y);R(sx-1,d.y-4+Math.sin(d.t/6),3,1,C.h);R(sx,d.y-3+Math.sin(d.t/6),1,3,C.Y)}
  // enemies
@@ -529,7 +600,7 @@ function drawWorld(){
 }
 function nearPrompt(){
  if(!(near&&G.state==='play'))return;
- const b=BUILDINGS.find(x=>x.id===near),n=NPCS.find(x=>x.id===near),cam=Math.round(G.cam),nm=b?b.name:n.name;
+ const b=BUILDINGS.find(x=>x.id===near),n=NPCS.find(x=>x.id===near),cam=Math.round(G.cam),nm=b?bLabel(b):n.name;
  const wx=(b?b.cx:n.x)-cam,wy=(GY-(b?b.h+44:60)+OY)+(((G.t>>4)&1)?1:0);
  const lab=(document.body.classList.contains('touch')?'TAP ENTER':'PRESS E')+': '+nm,w=tw(lab)+8;
  const ux=wx*VS/UC+VX/UC,uy=wy*VS/UC+VY/UC;
@@ -541,16 +612,23 @@ function hud(){
  for(let i=0;i<5;i++)heart(46+i*9,4,i<G.hp);
  const v=S.hist[S.hist.length-1].real;
  let x=98;const item=(l,val,col)=>{text(l,x,4,C.b);x+=tw(l)+4;text(val,x,4,col);x+=tw(val)+8};
- item('Y',Math.min(S.year+1,5)+'/5',C.h);item('GDP',v.toFixed(0),C.w);
- item('INF',(S.infl*100).toFixed(1)+'%',S.infl>.06?C.r:S.infl>.04?C.y:C.g);
- item('JOB',(100-S.unemp).toFixed(0)+'%',S.unemp>8?C.r:S.unemp>6.5?C.y:C.g);
- item('DEBT',Math.round(S.debt/S.Y*100)+'%',S.debt/S.Y>1.2?C.r:S.debt/S.Y>.8?C.y:C.g);
- item('BANK',Math.round(S.bank*100)+'%',S.bank<.5?C.r:S.bank<.7?C.y:C.g);
- if(S.short>.2&&x<UW-70)item('SHORT',Math.round(S.short*100)+'%',C.r);
+ if(isPlan()){
+  item('Y',String(GAME.F.year0+Math.min(S.year,4)),C.h);item('GDP*',S.gdpRep.toFixed(0),C.w);item('GRAIN*',S.grainRep.toFixed(0),C.w);
+  item('DEBT',S.debt.toFixed(0),S.debt>45?C.y:C.g);item('CAP',String(S.capital),C.h);
+  if(S.lastTruth)item('TRUE',S.lastTruth.grain.toFixed(0),C.l);
+ }else{
+  item('Y',Math.min(S.year+1,5)+'/5',C.h);item('GDP',v.toFixed(0),C.w);
+  item('INF',(S.infl*100).toFixed(1)+'%',S.infl>.06?C.r:S.infl>.04?C.y:C.g);
+  item('JOB',(100-S.unemp).toFixed(0)+'%',S.unemp>8?C.r:S.unemp>6.5?C.y:C.g);
+  item('DEBT',Math.round(S.debt/S.Y*100)+'%',S.debt/S.Y>1.2?C.r:S.debt/S.Y>.8?C.y:C.g);
+  const bs=G.bankShown===S.year?S.bank:repBank();item(G.bankShown===S.year?'BANK':'BANK*',Math.round(bs*100)+'%',bs<.5?C.r:bs<.7?C.y:C.g);
+  item('CAP',String(auditCap()),C.h);
+  if(S.short>.2&&x<UW-70)item('SHORT',Math.round(S.short*100)+'%',C.r);
+ }
  const left=NEED.filter(k=>!G.visited[k]);
  const obj=left.length?'SET POLICY: '+left.map(k=>SPOTS[k].name).join(', '):'ALL SET! GO TO THE PALACE >>';
  R(0,UH-14,UW,14,'rgba(0,0,0,.62)');text(obj,4,UH-11,left.length?C.a:C.h);
- text('x'+(G.conts),UW-20,UH-11,C.b);
+ if(tw(obj)<UW-130)text('* = REPORTED',UW-92,UH-11,C.b);
  const px=4+Math.round(G.player.x/WORLD*(UW-8));R(4,UH-15,UW-8,1,C.d);R(px-1,UH-17,3,3,C.y);
  nearPrompt();
  if(G.msgT>0){ctext(G.msg,24,C.h,2,C.R)}
@@ -573,9 +651,12 @@ function drawMenu(){
   R(bx+6,oy,bw-12,h,sel?'#fc9838':'#18286c');if(sel){R(bx+6,oy,bw-12,1,C.h);for(let k=0;k<5;k++)R(bx+9+k,oy+3+k,1,7-k*2,C.k)}
   text(o.label,bx+20,oy+3,sel?C.k:C.w);if(o.mark){const t='<NOW';text(t,bx+bw-10-tw(t),oy+3,sel?C.R:C.g)}
   m.rects.push([bx+6,oy,bw-12,h]);oy+=h+2});
- const sel=m.options[m.sel];if(sel&&sel.desc){const dl=wrap(sel.desc,bw-20,1);const dy=Math.max(oy+4,by+bh-8-dl.length*10);R(bx+6,dy-3,bw-12,dl.length*10+4,'#0c1444');let yy=dy;for(const ln of dl){text(ln,bx+10,yy,C.l);yy+=10}}
+ if(m.ev){const gc=m.ev[0]==='A'?C.g:m.ev[0]==='B'?C.y:C.t,lab=m.ev[0]==='C'?'ASSUMPTION (GRADE C)':'EVIDENCE GRADE '+m.ev[0]+(m.ev[0]==='B'?' (RECALLED, UNVERIFIED)':'');
+  text(lab+': '+m.ev[1],bx+8,by+bh-11,gc)}
+ const sel=m.options[m.sel];if(sel&&sel.desc){const dl=wrap(sel.desc,bw-20,1);const dy=Math.max(oy+4,by+bh-22-dl.length*10);R(bx+6,dy-3,bw-12,dl.length*10+4,'#0c1444');let yy=dy;for(const ln of dl){text(ln,bx+10,yy,C.l);yy+=10}}
 }
 function drawReport(){
+ if(isPlan())return drawReportPlan();
  const rep=G.report,res=rep.res;dim('rgba(0,0,16,.68)');box(12,6,UW-24,UH-12);
  R(14,8,UW-28,13,'#2c40a8');text('YEAR '+S.year+' REPORT',22,11,C.h);
  let y=28;if(res.evt){text('EVENT: '+res.evt.toUpperCase(),22,y,C.r);y+=12}
@@ -584,7 +665,7 @@ function drawReport(){
  row('INFLATION',(S.infl*100).toFixed(1)+'%',S.infl>.06?C.r:S.infl>.04?C.y:C.g);
  row('UNEMPLOYMENT',S.unemp.toFixed(1)+'%',S.unemp>8?C.r:S.unemp>6.5?C.y:C.g);
  row('DEBT / GDP',Math.round(S.debt/S.Y*100)+'%',S.debt/S.Y>1.2?C.r:S.debt/S.Y>.8?C.y:C.g);
- row('BANK HEALTH',Math.round(S.bank*100)+'%',S.bank<.5?C.r:S.bank<.7?C.y:C.g);
+ {const shown=G.bankShown===S.year,b=shown?S.bank:repBank();row(shown?'BANK HEALTH (STRESS TEST)':'BANK HEALTH *',Math.round(b*100)+'%'+(shown?'':'  (REPORTED, NOT AUDITED)'),b<.5?C.r:b<.7?C.y:C.g)}
  if(S.short>.15)row('SHORTAGES',Math.round(S.short*100)+'%',C.r);
  const sh=Math.max(30,Math.min(52,UH-y-86));
  text('REAL GDP OVER THE YEARS',22,y+2,C.b);spark(22,y+13,UW-48,sh,S.hist.map(h=>h.real),C.g);y+=sh+20;
@@ -594,6 +675,7 @@ function drawReport(){
  const lab=rep.done?'SEE YOUR FINAL RESULT':'BEGIN YEAR '+(S.year+1);const w=tw(lab)+24,bx=(UW-w)/2;
  R(bx,UH-30,w,16,(G.t>>4)&1?C.y:C.t);text(lab,bx+12,UH-26,C.k)}
 function drawEnd(){
+ if(isPlan())return drawEndPlan();
  dim('rgba(0,0,16,.78)');box(24,8,UW-48,UH-16);
  const real=S.hist[S.hist.length-1].real,gr=(Math.pow(real/100,1/5)-1)*100;
  const rank=gr>4?'ECONOMIC WIZARD':gr>2.5?'CHIEF ADVISOR':gr>1?'SOLID HAND':gr>0?'SURVIVOR':'DISMISSED';
@@ -631,6 +713,57 @@ function drawTitleUI(){
  const touch=document.body.classList.contains('touch');
  const l1=touch?'JOYSTICK RUN   JUMP   FIRE   ENTER DOORS':'ARROWS RUN   Z JUMP   X FIRE   E ENTER DOORS',l2='SHOOT THE ECONOMIC PROBLEMS. SET POLICY. SURVIVE 5 YEARS.',l3='PUBLIC PROTOTYPE - ECONOMICS BASED ON REAL MODELS';
  ctext(l1,UH-41,C.a);ctext(l2,UH-29,C.w);ctext(l3,UH-17,C.b)}
+function drawRegimeUI(){
+ dim('rgba(0,0,16,.55)');
+ ctext('CHOOSE YOUR REGIME',12,C.h,2,C.R);
+ const cw=Math.min(UW-24,380),cx=(UW-cw)/2;G.regRects=[];let y=34;
+ REGIMES.forEach((r,i)=>{const sel=i===G.regSel,h=50;box(cx,y,cw,h);
+  if(sel)R(cx+1,y+1,cw-2,h-2,'#3c2c84');
+  text(r.name,cx+8,y+6,sel?C.h:C.w);
+  const lines=wrap(r.sub,cw-16,1);lines.slice(0,2).forEach((l,k)=>text(l,cx+8,y+17+k*9,C.a));
+  const gc=r.ev==='A'?C.g:r.ev==='B'?C.y:C.t;text('EVIDENCE '+r.ev+': '+r.src,cx+8,y+37,gc);
+  G.regRects.push([cx,y,cw,h]);y+=h+7});
+ ctext('A = SEEN IN SEARCH.  B = RECALLED, UNVERIFIED.  C = ASSUMPTION.',UH-23,C.b);
+ ctext('PRESS ENTER OR TAP TO CHOOSE',UH-13,(G.t>>4)&1?C.y:C.t)}
+function drawReportPlan(){
+ const rep=G.report,res=rep.res;dim('rgba(0,0,16,.68)');box(12,6,UW-24,UH-12);
+ R(14,8,UW-28,13,'#2c40a8');text(String(GAME.F.year0+S.year-1)+' REPORT',22,11,C.h);text(GAME.F.label,UW-24-tw(GAME.F.label),11,C.a);
+ let y=28;if(res.evt){text('EVENT: '+res.evt.toUpperCase(),22,y,C.r);y+=12}
+ if(res.campaign){text('MASS CAMPAIGN UNDER WAY',22,y,C.y);y+=12}
+ const row=(l,v,c)=>{text(l,22,y,C.a);text(v,150,y,c);y+=12};
+ row('REPORTED GRAIN *',res.grainRep.toFixed(0)+'  (BASE 100)',C.w);
+ row('REPORTED GDP *',res.endRep.toFixed(0)+'  ('+(res.growthRep>=0?'+':'')+res.growthRep.toFixed(1)+'%)',res.growthRep>2?C.g:res.growthRep<0?C.r:C.y);
+ y+=2;
+ if(res.audit){
+  row('TRUE GRAIN',res.grainTrue.toFixed(0)+'  (BASE 100)',C.l);
+  row('TRUE GDP',res.end.toFixed(0)+'  ('+(res.growth>=0?'+':'')+res.growth.toFixed(1)+'%)',C.l);
+  row('MISREPORTING',Math.round(res.mu*100)+' PCT ABOVE TRUTH  (GRADE C)',res.mu>.2?C.r:C.y);
+  row('FOOD LEFT IN VILLAGES',res.ruralFood.toFixed(0)+'  (NEED '+PlanEngine.SUBSIST+')',res.sev>0?C.r:C.g);
+ }else{
+  text('TRUE FIGURES: NOT AUDITED.',22,y,C.t);y+=12;
+  text('WALK THE STREET: THE SHELVES, THE QUEUES AND THE VILLAGES.',22,y,C.a);y+=12;
+ }
+ y+=6;text('REPORTED GDP * (THE TRUE CURVE IS REVEALED AT THE END)',22,y,C.b);y+=11;
+ const sh=Math.max(26,Math.min(46,UH-y-62));sparkTwo(22,y,UW-48,sh,S.hist.map(h=>h.rep),null,C.y);y+=sh+8;
+ text(rep.dismissed?'THE PARTY HAS LOST FAITH IN YOU.':res.appr>0?'THE PARTY IS PLEASED WITH THE FIGURES.':res.appr<0?'THE PARTY IS DISPLEASED.':'THE PARTY SAYS NOTHING.',22,y,C.w);
+ const lab=rep.dismissed?'CONTINUE':rep.done?'SEE WHAT REALLY HAPPENED':'BEGIN '+(GAME.F.year0+S.year);const w=tw(lab)+24,bx=(UW-w)/2;
+ R(bx,UH-30,w,16,(G.t>>4)&1?C.y:C.t);text(lab,bx+12,UH-26,C.k)}
+function sparkTwo(x,y,w,h,a,b,ca,cb){const all=a.concat(b||[]),lo2=Math.min(95,...all)-1,hi=Math.max(105,...all)+1;R(x-1,y-1,w+2,h+2,C.k);R(x,y,w,h,'#10183c');
+ for(const [ys,col] of [[b,cb],[a,ca]]){if(!ys)continue;let px=null,py=null;ys.forEach((v,i)=>{const X=x+Math.round(i/(ys.length-1)*(w-1)),Y=y+h-1-Math.round((v-lo2)/(hi-lo2)*(h-1));if(px!==null){const n=Math.max(Math.abs(X-px),Math.abs(Y-py));for(let k=0;k<=n;k++)R(px+(X-px)*k/n,py+(Y-py)*k/n,1,1,col)}px=X;py=Y})}}
+function drawEndPlan(){
+ dim('rgba(0,0,16,.82)');box(16,6,UW-32,UH-12);
+ ctext('WHAT REALLY HAPPENED',14,C.h,2,C.R);
+ const hs=S.hist,n=hs.length-1,tg=(Math.pow(hs[n].real/hs[0].real,1/n)-1)*100,rg=(Math.pow(hs[n].rep/hs[0].rep,1/n)-1)*100;
+ let gap=0;for(let i=1;i<=n;i++)gap+=(hs[i].rep-hs[i].real)/hs[i].real;gap=gap/n*100;
+ let y=34;const L=(t,c)=>{for(const ln of wrap(t,UW-72,1)){ctext(ln,y,c||C.w,1);y+=10}y+=2};
+ L('REPORTED GROWTH '+rg.toFixed(1)+' PCT A YEAR. TRUE GROWTH '+tg.toFixed(1)+' PCT A YEAR.',C.w);
+ L('FAMINE YEARS: '+S.famineYears+'. EXCESS DEATHS IN THIS MODEL: '+(S.deaths*100).toFixed(1)+' PCT OF THE POPULATION.',S.famineYears?C.r:C.g);
+ if(GAME.regime==='CHN_MAO')L('FOR COMPARISON: CHINA 1959-61, 16.5 TO 45 MILLION DEATHS (MQY 2015; ESTIMATES ARE CONTESTED).',C.a);
+ L('THE DEATH-TOLL MAPPING IS A DESIGN ASSUMPTION (GRADE C), NOT A FINDING.',C.b);
+ y+=2;L('LENSES (VALUE CHOICES, NOT FACTS):',C.h);
+ L('MATERIAL: TRUE GROWTH '+tg.toFixed(1)+' PCT. SECURITY: '+(S.deaths*100).toFixed(1)+' PCT OF POPULATION LOST. TRUTHFULNESS: REPORTS RAN '+gap.toFixed(0)+' PCT ABOVE TRUTH.',C.a);
+ text('YELLOW = REPORTED   BLUE = TRUE',(UW-tw('YELLOW = REPORTED   BLUE = TRUE'))/2,y,C.b);y+=11;const sw=Math.min(240,UW-80);sparkTwo((UW-sw)/2,y,sw,Math.max(24,UH-y-38),hs.map(h=>h.rep),hs.map(h=>h.real),C.y,C.l);
+ const lab='PLAY AGAIN';const w=tw(lab)+24,bx=(UW-w)/2;R(bx,UH-30,w,16,(G.t>>4)&1?C.y:C.t);text(lab,bx+12,UH-26,C.k)}
 function drawSimUI(){
  dim('rgba(0,0,16,.82)');
  const seasons=['SPRING','SUMMER','AUTUMN','WINTER'],q=Math.min(3,Math.floor(G.simT/27));
@@ -641,13 +774,14 @@ function render(){
  let sx=0,sy=0;if(G.shake>0){sx=(Math.random()-.5)*3|0;sy=(Math.random()-.5)*3|0}
  g=gLo;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
  if(sx||sy)g.translate(sx,sy);
- if(G.state==='title')drawTitleWorld();else drawWorld();
+ if(G.state==='title'||G.state==='regime')drawTitleWorld();else drawWorld();
  g.setTransform(1,0,0,1,0,0);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.imageSmoothingEnabled=false;ctx.drawImage(lo,0,0,LW,LH,VX,VY,Math.round(LW*VS),Math.round(LH*VS));
  document.body.classList.toggle('ui',G.state!=='play');
  g=ctx;ctx.setTransform(UC,0,0,UC,0,0);ctx.imageSmoothingEnabled=false;
  if(G.state==='title')drawTitleUI();
+ else if(G.state==='regime')drawRegimeUI();
  else if(G.state==='sim')drawSimUI();
  else{hud();
   if(G.state==='menu')drawMenu();else if(G.state==='report')drawReport();else if(G.state==='over')drawOver();else if(G.state==='end'){drawReport();drawEnd()}}

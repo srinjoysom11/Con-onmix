@@ -13,6 +13,11 @@ const T=fs.readFileSync(path.join(__dirname,'trace.js'),'utf8');
  await p.addScriptTag({content:T});
  const web=await p.evaluate(seeds=>{const out={};for(const s of seeds){let g;out[s]=EngineTrace.trace({start:x=>{g=Engine.newGame(x)},setPolicy:o=>Object.assign(g.P,o),roll:()=>Engine.rollEvents(g),sim:m=>Engine.simYear(g,m),state:()=>g.S,trust:()=>g.trust},s)}return out},SEEDS);
  for(const s of SEEDS){const ok=JSON.stringify(web[s])===JSON.stringify(traces[s]);console.log((ok?'PASS':'FAIL')+': browser(new) == node, seed',s);if(!ok)fail++}
+ // plan engine (M1): same seed -> same run in browser and Node
+ const PE=require('./plan.js');
+ const planRun=(P,seed)=>{const g=P.newGame(seed,'CHN_MAO'),out=[];for(let k=0;k<5;k++){Object.assign(g.P,{proc:[.15,.25,.35,.25,.2][k],camp:[1,.6,.2,1,.6][k],inv:.3,imp:[0,10,0,20,0][k]});const ev=P.rollEvents(g);out.push(P.simYear(g,{events:ev,audit:k%2===1}))}return out};
+ const webPlan=await p.evaluate(()=>{const f=(P,seed)=>{const g=P.newGame(seed,'CHN_MAO'),out=[];for(let k=0;k<5;k++){Object.assign(g.P,{proc:[.15,.25,.35,.25,.2][k],camp:[1,.6,.2,1,.6][k],inv:.3,imp:[0,10,0,20,0][k]});const ev=P.rollEvents(g);out.push(P.simYear(g,{events:ev,audit:k%2===1}))}return out};return [1,2,3].map(s=>f(PlanEngine,s))});
+ [1,2,3].forEach((s,i)=>{const ok=JSON.stringify(webPlan[i])===JSON.stringify(planRun(PE,s));console.log((ok?'PASS':'FAIL')+': browser plan engine == node, seed',s);if(!ok)fail++});
  // game wired to the engine?
  const wired=await p.evaluate(()=>typeof CONgame==='function'&&CONgame()&&typeof CONgame().rng==='function');
  console.log((wired?'PASS':'FAIL')+': index.html game state comes from Engine');if(!wired)fail++;

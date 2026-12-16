@@ -21,3 +21,11 @@ node knowledge/sim/validate.js                          # knowledge-base calibra
 ```
 
 Pass an old copy of `index.html` (with the inline simulation) to `test_browser.js` as its first argument to also check that the extracted engine reproduces the old inline code exactly.
+
+## Planned-economy engine (M1)
+
+`engine/plan.js` (`window.PlanEngine` / `require`) is a separate annual model for the SOV and CHN_MAO regimes. It implements the Li-Yang procurement mechanism (grade A), the campaign shock from `montecarlo.js`, and the shortage block from `regimes.json`. Everything not in the knowledge base is marked grade C in the file header. Its constants are checked against `regimes.json` by `engine/test_m1.js`.
+
+```bash
+node engine/test_m1.js     # constants match regimes.json, determinism, dashboard-only vs audit famine rates over 400 seeds
+```
