@@ -1,0 +1,431 @@
+{
+ "dial": {
+  "bank": {
+   "name": "CENTRAL BANK",
+   "npc": "GOVERNOR VALE",
+   "qs": [
+    {
+     "ev": [
+      "B",
+      "TAYLOR 1993"
+     ],
+     "k": "rate",
+     "q": "WHAT INTEREST RATE SHALL THE BANK SET?",
+     "o": [
+      [
+       "CHEAP MONEY  2%",
+       2,
+       "BORROWING IS EASY. FACTORIES INVEST MORE, BUT PRICES MAY OVERHEAT."
+      ],
+      [
+       "BALANCED  5%",
+       5,
+       "A STEADY MIDDLE ROAD. NOTHING DRAMATIC."
+      ],
+      [
+       "TIGHT MONEY  9%",
+       9,
+       "FIGHTS INFLATION BUT MAKES BORROWING PAINFUL AND SLOWS GROWTH."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "A",
+      "BGG 1999"
+     ],
+     "k": "reserve",
+     "q": "HOW MUCH MUST BANKS KEEP IN RESERVE?",
+     "o": [
+      [
+       "LOOSE  5%",
+       5,
+       "BANKS LEND FREELY. MORE CREDIT NOW, MORE RISK IN A CRISIS."
+      ],
+      [
+       "NORMAL  10%",
+       10,
+       "STANDARD SAFETY CUSHION."
+      ],
+      [
+       "STRICT  18%",
+       18,
+       "SAFER BANKS BUT A CREDIT SQUEEZE FOR BUSINESSES."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "B",
+      "DIAMOND-DYBVIG 1983"
+     ],
+     "k": "dep",
+     "q": "SHOULD DEPOSITS BE INSURED?",
+     "o": [
+      [
+       "NO INSURANCE",
+       0,
+       "CHEAP, BUT PANICS AND BANK RUNS BECOME MORE LIKELY."
+      ],
+      [
+       "BASIC INSURANCE",
+       1,
+       "SMALL COST. CUTS THE CHANCE OF A RUN BY ABOUT 40 PERCENT."
+      ],
+      [
+       "FULL GUARANTEE",
+       2,
+       "COSTLY, BUT RUNS BECOME RARE. BANKS MAY TAKE MORE RISK."
+      ]
+     ]
+    }
+   ]
+  },
+  "treasury": {
+   "name": "TREASURY",
+   "npc": "TREASURER MOSS",
+   "qs": [
+    {
+     "ev": [
+      "A",
+      "BLANCHARD-LEIGH 2013"
+     ],
+     "k": "tax",
+     "q": "WHAT INCOME TAX RATE?",
+     "o": [
+      [
+       "LOW TAX  15%",
+       15,
+       "FAMILIES KEEP AND SPEND MORE, BUT THE BUDGET BLEEDS."
+      ],
+      [
+       "MODERATE  25%",
+       25,
+       "KEEPS THE LIGHTS ON."
+      ],
+      [
+       "HIGH TAX  38%",
+       38,
+       "FILLS THE TREASURY BUT HOUSEHOLDS SPEND LESS."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "A",
+      "BLANCHARD-LEIGH 2013"
+     ],
+     "k": "spend",
+     "q": "HOW MUCH SHOULD THE GOVERNMENT SPEND?",
+     "o": [
+      [
+       "AUSTERITY  12 PCT GDP",
+       12,
+       "CUTS DEBT BUT DEMAND AND JOBS MAY SUFFER."
+      ],
+      [
+       "BALANCED  20 PCT GDP",
+       20,
+       "NORMAL PUBLIC SERVICES."
+      ],
+      [
+       "STIMULUS  30 PCT GDP",
+       30,
+       "ROADS AND HIRING BOOST OUTPUT. DEBT AND INFLATION CLIMB."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "A",
+      "MRW 1992"
+     ],
+     "k": "edu",
+     "q": "INVEST IN SCHOOLS AND RESEARCH?",
+     "o": [
+      [
+       "NONE  0 PCT GDP",
+       0,
+       "SAVES MONEY NOW. LONG-RUN GROWTH SUFFERS."
+      ],
+      [
+       "STEADY  2 PCT GDP",
+       2,
+       "A MODEST BOOST TO PRODUCTIVITY OVER TIME."
+      ],
+      [
+       "BIG PUSH  4 PCT GDP",
+       4,
+       "BEST FOR LONG-RUN GROWTH, BUT PAYS OFF SLOWLY AND ADDS TO DEBT."
+      ]
+     ]
+    }
+   ]
+  },
+  "farm": {
+   "name": "FARM",
+   "npc": "FARMER JOE",
+   "qs": [
+    {
+     "ev": [
+      "A",
+      "ASKARI-CUMMINGS 1976"
+     ],
+     "k": "subsidy",
+     "q": "HOW MUCH SHOULD WE SUBSIDISE FARMERS?",
+     "o": [
+      [
+       "NONE  0 PCT",
+       0,
+       "SAVES MONEY. HARVESTS MAY BE THIN."
+      ],
+      [
+       "MODEST  3 PCT",
+       3,
+       "HELPS SEED AND FERTILISER."
+      ],
+      [
+       "GENEROUS  7 PCT",
+       7,
+       "BIG HARVESTS, BIG BILL."
+      ]
+     ]
+    }
+   ]
+  },
+  "hall": {
+   "name": "WORKERS HALL",
+   "npc": "UNION REP DANA",
+   "qs": [
+    {
+     "ev": [
+      "B",
+      "CARD-KRUEGER 1994, CONTESTED"
+     ],
+     "k": "minwage",
+     "q": "WHERE SHOULD THE MINIMUM WAGE BE?",
+     "o": [
+      [
+       "LOW  80",
+       80,
+       "CHEAP LABOUR AND MORE JOBS, BUT WEAKER SPENDING POWER."
+      ],
+      [
+       "FAIR  95",
+       95,
+       "CLOSE TO THE MARKET RATE."
+      ],
+      [
+       "HIGH  115",
+       115,
+       "WORKERS EARN AND SPEND MORE, BUT FIRMS HIRE FEWER AND PRICES RISE."
+      ]
+     ]
+    }
+   ]
+  },
+  "market": {
+   "name": "MARKET",
+   "npc": "SHOPKEEPER MEI",
+   "qs": [
+    {
+     "ev": [
+      "C",
+      "DESIGN ASSUMPTION"
+     ],
+     "k": "tariff",
+     "q": "WHAT TARIFF ON IMPORTED GOODS?",
+     "o": [
+      [
+       "FREE TRADE  0 PCT",
+       0,
+       "CHEAP IMPORTS, MORE EXPORT CUSTOMERS. HOME INDUSTRY FACES COMPETITION."
+      ],
+      [
+       "LIGHT  5 PCT",
+       5,
+       "SMALL REVENUE, SMALL DISTORTION."
+      ],
+      [
+       "PROTECTIVE  25 PCT",
+       25,
+       "SHIELDS HOME FIRMS AND RAISES REVENUE. PRICES RISE, EXPORTERS GET HIT BY RETALIATION."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "A",
+      "KORNAI 1980"
+     ],
+     "k": "ctrl",
+     "q": "SHOULD WE CAP PRICES?",
+     "o": [
+      [
+       "NO CONTROLS",
+       0,
+       "PRICES MOVE FREELY. INFLATION SHOWS UP IN THE OPEN."
+      ],
+      [
+       "FOOD CAPS",
+       35,
+       "HIDES PART OF INFLATION BUT CREATES SHORTAGES AND PENT-UP PRESSURE."
+      ],
+      [
+       "BROAD CAPS",
+       70,
+       "MOST INFLATION HIDDEN, BUT SHELVES EMPTY AND BLACK MARKETS GROW. RELEASE IS PAINFUL."
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "plan": {
+  "farm": {
+   "name": "COMMUNE",
+   "npc": "FARMER JOE",
+   "qs": [
+    {
+     "ev": [
+      "A",
+      "LI-YANG 2005"
+     ],
+     "k": "proc",
+     "q": "THE STATE TAKES A SHARE OF THE HARVEST AS REPORTED BY THE COMMUNES. WHAT SHARE?",
+     "o": [
+      [
+       "LIGHT QUOTA  15 PCT",
+       0.15,
+       "MORE GRAIN STAYS IN THE VILLAGES. THE CITIES MAY GO SHORT."
+      ],
+      [
+       "STANDARD QUOTA  25 PCT",
+       0.25,
+       "THE PLAN AS WRITTEN. ENOUGH IF THE REPORTS ARE HONEST."
+      ],
+      [
+       "HEAVY QUOTA  35 PCT",
+       0.35,
+       "FEEDS THE CITIES AND INDUSTRY. IF REPORTS ARE INFLATED THE VILLAGES PAY FOR IT."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "A",
+      "LI-YANG 2005"
+     ],
+     "k": "camp",
+     "q": "THE PARTY WANTS MASS MOBILISATION: LABOUR TAKEN FROM THE FIELDS FOR STEEL AND PROJECTS. HOW MUCH?",
+     "o": [
+      [
+       "QUIET COMPLIANCE  20 PCT",
+       0.2,
+       "FIELDS STAY WORKED. THE PARTY NOTICES. YOU LOSE APPROVAL DURING A CAMPAIGN."
+      ],
+      [
+       "PARTIAL  60 PCT",
+       0.6,
+       "A COMPROMISE. SOME LABOUR LEAVES THE FIELDS."
+      ],
+      [
+       "FULL MOBILISATION  100 PCT",
+       1,
+       "THE PARTY IS PLEASED AND REPORTS GROW. FIELDS ARE LEFT WITHOUT HANDS."
+      ]
+     ]
+    }
+   ]
+  },
+  "treasury": {
+   "name": "PLAN OFFICE",
+   "npc": "PLANNER MOSS",
+   "qs": [
+    {
+     "ev": [
+      "C",
+      "DESIGN ASSUMPTION (SHAPE: ALLEN 2003)"
+     ],
+     "k": "inv",
+     "q": "WHAT SHARE OF OUTPUT GOES INTO NEW INDUSTRY?",
+     "o": [
+      [
+       "LOW  20 PCT",
+       0.2,
+       "SLOWER INDUSTRY. THE CITIES NEED LESS GRAIN."
+      ],
+      [
+       "STANDARD  30 PCT",
+       0.3,
+       "THE PLAN AS WRITTEN."
+      ],
+      [
+       "HIGH  40 PCT",
+       0.4,
+       "FAST INDUSTRIAL GROWTH. THE CITIES NEED MORE GRAIN EVERY YEAR."
+      ]
+     ]
+    },
+    {
+     "ev": [
+      "C",
+      "DESIGN ASSUMPTION"
+     ],
+     "k": "imp",
+     "q": "BUY GRAIN ABROAD TO FEED THE CITIES?",
+     "o": [
+      [
+       "NO IMPORTS",
+       0,
+       "COSTS NOTHING. THE CITIES LIVE ON THE QUOTA."
+      ],
+      [
+       "SOME  10 UNITS",
+       10,
+       "EASES THE CITIES SO THE QUOTA CAN BE LOWER. ADDS TO DEBT."
+      ],
+      [
+       "MUCH  20 UNITS",
+       20,
+       "FEEDS THE CITIES WITHOUT TAKING FROM THE VILLAGES. COSTLY."
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "regimes": [
+  {
+   "id": "CAP",
+   "name": "MARKET CAPITALISM",
+   "sub": "ANY YEAR. BANK FRAGILITY IS HIDDEN. PANICS AND CYCLES.",
+   "ev": "B",
+   "src": "DIAMOND-DYBVIG, BGG 1999"
+  },
+  {
+   "id": "SOV",
+   "name": "SOVIET PLAN, 1928",
+   "sub": "PHYSICAL PLANS, FIXED PRICES, SOFT BUDGETS. REPORTS BEND UNDER QUOTAS.",
+   "ev": "A",
+   "src": "KORNAI 1980, ALLEN 2003"
+  },
+  {
+   "id": "CHN_MAO",
+   "name": "MAOIST CHINA, 1958",
+   "sub": "A MASS CAMPAIGN. QUOTAS SET ON REPORTED GRAIN. THE GREAT LEAP MECHANISM.",
+   "ev": "A",
+   "src": "LI-YANG 2005, MQY 2015"
+  }
+ ],
+ "planNames": {
+  "farm": "COMMUNE",
+  "hall": "PARTY HALL",
+  "market": "STATE SHOP",
+  "bank": "STATE BANK",
+  "factory": "FACTORY",
+  "treasury": "PLAN OFFICE",
+  "palace": "PALACE"
+ },
+ "bankHide": 0.65
+}
